@@ -14,6 +14,8 @@ ROUTE = film12.ROUTE
 STATE = ("()=>{ONLINE=true;S.kmPerPassenger=1;S.followers=%d;S.peak=%d;S.bonusKm=100;S.route=%s;S.vote={at:'pariz',deadline:'',options:[]};S.supporters=%s;renderHud()}"
          % (N, N, json.dumps(ROUTE), json.dumps(film12.SUP)))
 LIST_T = 15.6
+PASS_T = 19.0
+ZP = float(os.environ.get('ZP', '.4'))
 
 EXTRA = r"""
 #lst{position:absolute;inset:0;background:linear-gradient(#173248,#0f2233)}
@@ -60,6 +62,14 @@ async def shot(name, b):
         js = "{const r=document.getElementById('rows');const H=window.__H;const top=380,end=1920-200;const u=Math.max(0,Math.min(1,t/%f));r.style.transform=`translateY(${top-u*(H-(end-top))}px)`}" % LIST_T
         await pg.evaluate(fx(js))
         await film.record(pg, name, LIST_T)
+    elif name == "f2_pass":     # celý vlak projede kolem – zastav video a najdi se
+        await train(pg)
+        await pg.evaluate("()=>{Game.flyTo(1,%f)}" % ZP); await steps(pg, 220)
+        await setfull(pg, '<div id="lh" style="background:linear-gradient(rgba(23,50,72,.92) 70%,rgba(23,50,72,0));height:330px;padding-top:90px"><b>⏸️ Zastav vlak</b><span>a najdi svůj vagón 👀</span></div>'
+                      '<div style="position:absolute;left:0;right:0;bottom:120px;text-align:center"><span id="wn" style="display:inline-block;background:rgba(20,30,40,.85);color:#ffd23f;border-radius:999px;padding:18px 40px;font:800 56px/1 PM,monospace">№ 1</span></div>')
+        js = "{const u=Math.max(0,Math.min(1,t/%f));const n=Math.round(1+(%d-1)*u);Game.jump(1+(%d-1)*u,%f);document.getElementById('wn').textContent='№ '+n.toLocaleString('cs-CZ')}" % (PASS_T, N, N, ZP)
+        await pg.evaluate(fx(js))
+        await film.record(pg, name, PASS_T)
     elif name == "f3_end":
         await train(pg)
         await pg.evaluate("()=>{Game.flyTo(0,.6);Game.setShift(-.13)}"); await steps(pg, 220)

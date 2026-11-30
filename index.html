@@ -1129,7 +1129,7 @@ const Game=(()=>{
   function setActive(v){if(v&&!active){active=true;last=performance.now();requestAnimationFrame(frame)}else if(!v)active=false}
   document.addEventListener("visibilitychange",()=>setActive(!document.hidden&&!$("#game").hidden));
   requestAnimationFrame(frame);
-  return{ok:true,pause(v){setActive(!v&&!document.hidden)},
+  return{ok:true,pause(v){setActive(!v&&!document.hidden)},jump(n,zv){fly=null;vx=0;cx=tx=wagonX(Math.max(0,Math.min(N,n)));if(zv!=null)z=tz=zv},
     setN(n){n=Math.max(1,n);if(n===N)return;N=n;if(ovOn)ovBuild();else ovN=-1;for(const s of slots)s.n=-1;lastCenter=null;lastFocus=-2;tx=clampX(tx)},
     flyTo,zoomTo,setActive,
     setOverview,ovLook,overview:()=>ovOn,onOverview(f){ovCbs.push(f)},refreshOverview(){if(ovOn){ovBuild();ovLandmark()}else ovN=-1},
