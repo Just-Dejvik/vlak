@@ -15,7 +15,7 @@ EV = [  # (soubor, čas, hlasitost)
 vin, vout = sys.argv[1], sys.argv[2]
 args = ["ffmpeg", "-v", "error", "-y", "-i", vin, "-i", os.path.join(D, "voice23.mp3"), "-i", os.path.join(D, "music23.wav")]
 for f, _, _ in EV: args += ["-i", X(f)]
-fc = ["[1:a]aresample=44100,volume=1.0[v]", "[2:a]volume=0.20[m]"]
+fc = ["[1:a]aresample=44100,volume=1.0[v]", "[2:a]volume=0.55[m]"]
 labs = ["[v]", "[m]"]
 for i, (f, t, vol) in enumerate(EV):
     ms = int(t * 1000)
