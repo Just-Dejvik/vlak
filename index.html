@@ -25,6 +25,7 @@
 @font-face{font-family:"IBM Plex Mono";src:url(/fonts/plex-mono-400.woff) format("woff");font-weight:400;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(/fonts/plex-mono-500.woff) format("woff");font-weight:500;font-display:swap}
 @font-face{font-family:"IBM Plex Mono";src:url(/fonts/plex-mono-600.woff) format("woff");font-weight:600;font-display:swap}
+html.lowfx *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}html.lowfx{--glass:rgba(255,251,243,.97)}
 </style>
 <script src="/vendor/three.min.js"></script>
 <script src="/qrcode.js"></script>
@@ -573,10 +574,15 @@ const Game=(()=>{
   const fail=msg=>{canvas.insertAdjacentHTML("afterend",`<div class="nogl">${msg}</div>`);return stub};
   if(!window.THREE)return fail("3D scénu se nepodařilo načíst. Zbytek hry funguje v menu dole.");
   let renderer;
-  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"})}catch(e){return fail("Tvůj prohlížeč nepodporuje 3D (WebGL). Zbytek hry funguje v menu dole.")}
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+  /* výkon: slabší zařízení startují na nižší kvalitě, kvalita se pak sama snižuje, když se to seká */
+  const DPR=window.devicePixelRatio||1;
+  const LOWEND=(navigator.deviceMemory>0&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency>0&&navigator.hardwareConcurrency<=4);
+  const QS=[{dpr:.85,shadow:0,cap:30},{dpr:1,shadow:0,cap:0},{dpr:1.25,shadow:1024,cap:0},{dpr:1.75,shadow:2048,cap:0}];
+  let Q=LOWEND?1:(Math.min(innerWidth,innerHeight)<700?2:3);try{const sv=JSON.parse(localStorage.getItem("vf_q2")||"null");if(sv&&Date.now()-sv.t<3*864e5&&sv.q>=0&&sv.q<Q)Q=sv.q}catch{}
+  try{renderer=new THREE.WebGLRenderer({canvas,antialias:!LOWEND&&DPR<2,powerPreference:"high-performance"})}catch(e){return fail("Tvůj prohlížeč nepodporuje 3D (WebGL). Zbytek hry funguje v menu dole.")}
+  renderer.setPixelRatio(Math.min(DPR,QS[Q].dpr));
   const smallScreen=Math.min(innerWidth,innerHeight)<700;
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=Q>=3?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;
   const scene=new THREE.Scene();
   {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d");const gr=g.createLinearGradient(0,0,0,256);
    gr.addColorStop(0,"#4f9fe0");gr.addColorStop(.55,"#9fd0f2");gr.addColorStop(1,"#e4f3fb");g.fillStyle=gr;g.fillRect(0,0,4,256);scene.background=new THREE.CanvasTexture(c)}
@@ -707,8 +713,8 @@ const Game=(()=>{
 
   /* ---------- WORLD ---------- */
   scene.add(new THREE.HemisphereLight(0xe3f2ff,0x6d8f4f,.55));
-  const sun=new THREE.DirectionalLight(0xfff1d8,.9);sun.castShadow=true;
-  sun.shadow.mapSize.set(smallScreen?1024:2048,smallScreen?1024:2048);
+  const sun=new THREE.DirectionalLight(0xfff1d8,.9);sun.castShadow=QS[Q].shadow>0;
+  sun.shadow.mapSize.set(QS[Q].shadow||1024,QS[Q].shadow||1024);
   Object.assign(sun.shadow.camera,{left:-46,right:46,top:30,bottom:-30,near:1,far:220});sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;
   scene.add(sun);scene.add(sun.target);
   const fillL=new THREE.DirectionalLight(0xcfe4ff,.18);fillL.position.set(40,20,70);scene.add(fillL);
@@ -860,7 +866,7 @@ const Game=(()=>{
   const smoke=Array.from({length:34},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));scene.add(s);return{s,age:i/34*4,life:4}});
 
   /* ---------- WAGON POOL ---------- */
-  const POOL=31;const pickables=[];
+  const POOL=Q<=1?21:31;const pickables=[];
   function texCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.anisotropy=4;return{c,t}}
   const ROOF_GEO=archGeo(WL+.3,1.74,.62,.14);
   const ROOFDET_GEO=mergeParts([...[-4.2,-2.1,0,2.1,4.2].flatMap(x=>[part(cyl(.11,.14,.2,10),x,4.73,.82),part(cyl(.2,.2,.06,12),x,4.85,.82),part(cyl(.11,.14,.2,10),x,4.73,-.82),part(cyl(.2,.2,.06,12),x,4.85,-.82)]),
@@ -922,7 +928,7 @@ const Game=(()=>{
     return s;
   }
   const slots=Array.from({length:POOL},(_,k)=>makeSlot(k));
-  const castAll=o=>o.traverse(m=>{if(m.isMesh&&!m.material.transparent&&m.geometry.type!=="PlaneGeometry")m.castShadow=true});
+  const castAll=o=>o.traverse(m=>{if(!m.isMesh||m.material.transparent||m.geometry.type==="PlaneGeometry")return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const sc=Math.max(m.scale.x,m.scale.y,m.scale.z);if(m.geometry.boundingSphere.radius*sc>.7)m.castShadow=true});
   slots.forEach(s=>castAll(s.g));castAll(loco);
   function drawPlate(s,n,sp){const g=s.plate.c.getContext("2d");g.clearRect(0,0,256,64);g.fillStyle=sp?"#e8b45a":"#d9c79c";g.fillRect(6,8,244,48);g.fillStyle="#2a2116";g.font="600 30px IBM Plex Mono, monospace";g.textAlign="center";g.textBaseline="middle";g.fillText("№ "+n.toLocaleString("cs-CZ"),128,33);s.plate.t.needsUpdate=true}
   function drawSign(s,name){const c=s.signC.c,g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);g.fillStyle="#e8b45a";g.fillRect(10,10,c.width-20,c.height-20);g.fillStyle="#2a1a08";g.font="900 46px 'Big Shoulders Display', 'Arial Narrow', sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(name.toUpperCase(),c.width/2,c.height/2+2,c.width-50);s.signC.t.needsUpdate=true}
@@ -1242,8 +1248,18 @@ const Game=(()=>{
   let speed=1,tspeed=1;
   let last=performance.now(),active=true,lastCenter=null,lastFocus=-2,shift=0,tshift=0;const onFocus=[];
   const wrap=(v,span,c)=>{const lo=c-span/2;return lo+(((v-lo)%span)+span)%span};
+  // automatické snížení kvality: když je většina snímků pomalá, uber rozlišení / stíny / FPS
+  let perfT=0,perfN=0,perfSlow=0,perfWarm=4,covT=0,covered=false;const scLast={t:NaN,x:NaN,f:0};
+  document.documentElement.classList.toggle("lowfx",Q<=1);
+  function setQ(q){Q=q;const c=QS[Q];document.documentElement.classList.toggle("lowfx",Q<=1);renderer.setPixelRatio(Math.min(DPR,c.dpr));const sh=c.shadow>0;
+    if(sun.castShadow!==sh||(sh&&sun.shadow.mapSize.x!==c.shadow)){sun.castShadow=sh;if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}sun.shadow.mapSize.set(c.shadow||1024,c.shadow||1024);renderer.shadowMap.type=Q>=3?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;renderer.shadowMap.needsUpdate=true}
+    resize();try{localStorage.setItem("vf_q2",JSON.stringify({q:Q,t:Date.now()}))}catch{}}
+  function perf(dt){if(document.hidden||covered)return;if(perfWarm>0){perfWarm-=dt;return}perfT+=dt;perfN++;if(dt>1/42)perfSlow++;
+    if(perfT>=2.5){if(perfSlow/perfN>.5&&Q>0){setQ(Q-1);perfWarm=2}perfT=0;perfN=0;perfSlow=0}}
   function frame(now){
-    const dt=Math.min(.05,(now-last)/1000);last=now;
+    if(now-covT>400){covT=now;const b=document.getElementById("boarding"),sh=document.getElementById("sheet");covered=(b&&!b.hidden)||(sh&&!sh.hidden&&innerWidth<700)}
+    const cap=covered?15:QS[Q].cap;if(cap&&now-last<1000/cap-4){if(active)requestAnimationFrame(frame);return}
+    const dt=Math.min(.05,(now-last)/1000);perf((now-last)/1000);last=now;
     if(ovOn){ovFrame(dt);if(active)requestAnimationFrame(frame);return}
     speed+=(tspeed-speed)*Math.min(1,dt*.8);if(!reduce)travel+=dt*11*speed;
     if(fly){fly.t+=dt;const u=Math.min(1,fly.t/fly.dur);const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cx=fly.x0+(fly.x1-fly.x0)*e;
@@ -1267,6 +1283,7 @@ const Game=(()=>{
     const bx=Math.round(cx/50)*50;ground.position.x=bx;ballast.position.x=bx;rails[0].position.x=bx;rails[1].position.x=bx;
     sky.position.x=cx;hillsMid.position.x=cx*.7+wrap(-travel*.3,600,0);
     if(lmKey){const P=pose.p,Lk=pose.l,at=zz=>P[0]+(Lk[0]-P[0])*(P[2]-zz)/Math.max(.1,P[2]-Lk[2]);lmFar.position.set(at(-92)+wrap(-.12*cx-14,520,0),0,-92);lmNear.position.set(at(-34)+wrap(-.4*cx+16,300,0),0,-34);lmT+=dt;if(lmFar.userData.spin)lmFar.userData.spin(lmT)}
+    const scDirty=travel!==scLast.t||Math.abs(cx-scLast.x)>1e-4||scLast.f<2;scLast.t=travel;scLast.x=cx;scLast.f++;if(scDirty){
     dummy.rotation.set(0,0,0);
     for(let i=0;i<SL;i++){dummy.position.set(wrap(i*SLSP-travel,SL*SLSP,cx),.13,0);dummy.scale.set(1,1,1);dummy.updateMatrix();sleepers.setMatrixAt(i,dummy.matrix)}sleepers.instanceMatrix.needsUpdate=true;
     for(let i=0;i<TR;i++){const t=treeData[i];dummy.position.set(wrap(t.o-travel,600,cx),3*t.s,t.z);dummy.scale.set(t.s,t.s,t.s);dummy.updateMatrix();trees.setMatrixAt(i,dummy.matrix)}trees.instanceMatrix.needsUpdate=true;
@@ -1275,8 +1292,8 @@ const Game=(()=>{
     for(let i=0;i<FI;i++){const f=fieldData[i];dummy.position.set(wrap(f.o-travel,900,cx),.03,f.z);dummy.scale.set(f.w,1,f.d);dummy.updateMatrix();fields.setMatrixAt(i,dummy.matrix)}fields.instanceMatrix.needsUpdate=true;
     for(let i=0;i<HO;i++){const h=houseData[i];const hx=wrap(h.o-travel,800,cx);dummy.rotation.set(0,h.ry,0);dummy.scale.set(h.s,h.s,h.s);dummy.position.set(hx,1.2*h.s,h.z);dummy.updateMatrix();houses.setMatrixAt(i,dummy.matrix);
       dummy.rotation.set(0,h.ry+Math.PI/4,0);dummy.position.set(hx,(2.4+.85)*h.s,h.z);dummy.updateMatrix();roofs.setMatrixAt(i,dummy.matrix)}houses.instanceMatrix.needsUpdate=true;roofs.instanceMatrix.needsUpdate=true;dummy.rotation.set(0,0,0);
+    dummy.scale.set(1,1,1);for(let i=0;i<PO;i++){dummy.position.set(wrap(i*34-travel,PO*34,cx),3.5,-4.2);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix)}poles.instanceMatrix.needsUpdate=true;}
     if(!reduce)for(const c of clouds){c.sp.position.x+=c.v*dt;if(c.sp.position.x>520)c.sp.position.x-=1040}
-    dummy.scale.set(1,1,1);for(let i=0;i<PO;i++){dummy.position.set(wrap(i*34-travel,PO*34,cx),3.5,-4.2);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix)}poles.instanceMatrix.needsUpdate=true;
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
     const near=Math.abs(cx)<170;loco.visible=near;
     if(near){for(const w of locoWheels)w.m.rotation.z=-travel/w.r;const a=-travel/1.05;const px=9.8+Math.cos(a)*.5,py=1.1+Math.sin(a)*.5;rod.position.set(px,py,1.5);const dy=1.55-py,cxh=px+Math.sqrt(9-dy*dy);mainRod.position.set((px+cxh)/2,(py+1.55)/2,1.6);mainRod.rotation.z=Math.atan2(dy,cxh-px);cross.position.x=cxh;pRod.position.x=cxh+.7}
