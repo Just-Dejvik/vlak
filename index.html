@@ -594,11 +594,23 @@ const Game=(()=>{
   const sph=(r,w=14,h=10,tl=Math.PI)=>{const k=`s${r},${w},${h},${tl}`;return geoCache[k]||(geoCache[k]=new THREE.SphereGeometry(r,w,h,0,Math.PI*2,0,tl))};
   const cone=(r,h,s=10)=>{const k=`k${r},${h},${s}`;return geoCache[k]||(geoCache[k]=new THREE.ConeGeometry(r,h,s))};
   const mesh=(g,m,x=0,y=0,z=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);return o};
-  const BODY=[0x2f7d5b,0x2f62a8,0xb73b3b,0x2b8c96,0x6a4fa3];
-  const bodyMats=BODY.map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.6,metalness:.15,flatShading:true}));
-  const specialMat=new THREE.MeshStandardMaterial({color:0xc98b2e,roughness:.45,metalness:.35,flatShading:true});
-  const roofMat=M(0x5b626d),underMat=M(0x2a2e35);
-  const brassMat=new THREE.MeshStandardMaterial({color:0xc9973f,roughness:.35,metalness:.7});
+  /* ---------- REDESIGN: odlesky okolí (env map) pro lakované plechy a mosaz ---------- */
+  const trainEnv=(()=>{try{const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
+    const sg=new THREE.SphereGeometry(10,48,24);const p=sg.attributes.position,col=[];
+    const top=new THREE.Color(0x3d8bd8),hor=new THREE.Color(0xeef6ff),gnd=new THREE.Color(0x3f6a2e),c=new THREE.Color();
+    for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>=0)c.copy(hor).lerp(top,Math.pow(y,.55));else c.copy(hor).lerp(gnd,Math.min(1,-y*5));col.push(c.r,c.g,c.b)}
+    sg.setAttribute("color",new THREE.Float32BufferAttribute(col,3));es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+    const lm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});lm.color.setScalar(4);
+    const sunB=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),lm);sunB.position.set(-5,7,5);es.add(sunB);
+    const box1=new THREE.Mesh(new THREE.PlaneGeometry(16,1.4),lm);box1.position.set(0,8,3);box1.rotation.x=Math.PI/2;es.add(box1);
+    const t=pm.fromScene(es,.03).texture;pm.dispose();return t}catch(e){return null}})();
+  const paint=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.3,metalness:.22,envMap:trainEnv,envMapIntensity:.9},o));
+  const BODY=[0x1d6b4c,0x1f4c8f,0xa1282b,0x17707d,0x5b3d91];
+  const bodyMats=BODY.map(c=>paint(c));
+  const specialMat=paint(0xc98b2e,{roughness:.3,metalness:.45});
+  const creamMat=paint(0xeedcb2,{roughness:.38,metalness:.06,envMapIntensity:.7});
+  const roofMat=paint(0x2e333b,{roughness:.42,metalness:.4}),underMat=paint(0x22252b,{roughness:.6,metalness:.3,envMapIntensity:.5});
+  const brassMat=paint(0xd6a64a,{roughness:.2,metalness:.95,envMapIntensity:1.3});
   /* zlatý vagón pro podporovatele */
   // malé „prostředí“ jen pro zlato, ať se kov leskne (odraz nebe, světlý pruh, tmavší zem)
   const goldEnv=(()=>{const face=(top,mid,bot,band)=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,top);gr.addColorStop(.5,mid);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,64,64);if(band){g.fillStyle="rgba(255,255,255,.95)";g.fillRect(0,22,64,7)}return c};
@@ -649,7 +661,28 @@ const Game=(()=>{
     for(const sx of [-1,1]){const fl=new THREE.Group();fl.position.set(sx*3.6,0,0);const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2,6),new THREE.MeshStandardMaterial({color:0xdddddd,metalness:.6,roughness:.3}));pole.position.y=1;fl.add(pole);
       const fm=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.7),new THREE.MeshBasicMaterial({map:canvasTex(128,80,(g,w,h)=>{stripes(g,w,h,6);g.fillStyle=GOLDY;g.fillRect(0,0,w,6);g.fillRect(0,h-6,w,6)}),side:THREE.DoubleSide}));fm.position.set(.56,1.62,0);fl.add(fm);e.add(fl);(e.userData.flags=e.userData.flags||[]).push(fm)}
     return e}
-  const wheelMat=new THREE.MeshStandardMaterial({color:0x1a1f2a,roughness:.5,metalness:.6});
+  const wheelMat=paint(0x8c939c,{roughness:.28,metalness:.9,envMapIntensity:1});
+  // kola s paprsky: textura na čelo kola (rotuje se celé kolo)
+  function wheelFace(spokes,spokeCol,rimCol,hubCol,cw){return canvasTex(256,256,(g,w,h)=>{const c=128;
+    g.fillStyle="#9aa1aa";g.beginPath();g.arc(c,c,128,0,7);g.fill();g.fillStyle=rimCol;g.beginPath();g.arc(c,c,118,0,7);g.fill();
+    g.fillStyle="#0e1014";g.beginPath();g.arc(c,c,100,0,7);g.fill();
+    g.strokeStyle=spokeCol;g.lineCap="round";for(let i=0;i<spokes;i++){const a=i/spokes*Math.PI*2;g.lineWidth=12;g.beginPath();g.moveTo(c+Math.cos(a)*28,c+Math.sin(a)*28);g.lineTo(c+Math.cos(a)*104,c+Math.sin(a)*104);g.stroke()}
+    if(cw){g.fillStyle=spokeCol;g.beginPath();g.arc(c,c,100,2.3,3.95);g.arc(c,c,48,3.95,2.3,true);g.fill()}
+    g.lineWidth=10;g.strokeStyle=spokeCol;g.beginPath();g.arc(c,c,103,0,7);g.stroke();
+    g.fillStyle=spokeCol;g.beginPath();g.arc(c,c,38,0,7);g.fill();g.fillStyle=hubCol;g.beginPath();g.arc(c,c,20,0,7);g.fill();
+    g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=5;g.beginPath();g.arc(c,c,123,3.5,5.3);g.stroke()})}
+  const wagonFaceMat=paint(0xffffff,{map:wheelFace(10,"#3b424c","#2a2f37","#c99a45"),roughness:.35,metalness:.55});
+  const driveFaceMat=paint(0xffffff,{map:wheelFace(14,"#a8231c","#1c1f25","#d6a64a",true),roughness:.32,metalness:.35});
+  const smallFaceMat=paint(0xffffff,{map:wheelFace(8,"#a8231c","#1c1f25","#d6a64a"),roughness:.32,metalness:.35});
+  // sloučení statických dílů do jedné geometrie (méně volání kreslení, sdílí všechny vagóny)
+  const part=(geo,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Object3D();o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.scale.set(sx,sy,sz);o.updateMatrix();return[geo,o.matrix.clone()]};
+  function mergeParts(parts){const gs=parts.map(([geo,m])=>{const q=geo.index?geo.toNonIndexed():geo.clone();q.applyMatrix4(m);return q});let n=0;gs.forEach(q=>n+=q.attributes.position.count);
+    const P=new Float32Array(n*3),Nn=new Float32Array(n*3);let o=0;for(const q of gs){P.set(q.attributes.position.array,o*3);Nn.set(q.attributes.normal.array,o*3);o+=q.attributes.position.count}
+    const out=new THREE.BufferGeometry();out.setAttribute("position",new THREE.BufferAttribute(P,3));out.setAttribute("normal",new THREE.BufferAttribute(Nn,3));return out}
+  const lathe=(pts,seg=24)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg);
+  // obloukový profil střechy vytažený po délce (osa x)
+  function archGeo(len,hw,rise,th){const sh=new THREE.Shape();sh.moveTo(-hw,-th);sh.lineTo(-hw,0);for(let i=1;i<=28;i++){const u=-1+2*i/28;sh.lineTo(u*hw,rise*Math.pow(Math.max(0,1-u*u),.55))}sh.lineTo(hw,-th);sh.lineTo(-hw,-th);
+    const g=new THREE.ExtrudeGeometry(sh,{depth:len,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,curveSegments:4});g.rotateY(Math.PI/2);g.translate(-len/2,0,0);g.computeVertexNormals();return g}
 
   function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");draw(g,w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
   function winTex(kind){return canvasTex(96,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#e8f6ff");gr.addColorStop(1,"#a9d0ea");g.fillStyle=gr;g.fillRect(0,0,w,h);
@@ -706,36 +739,62 @@ const Game=(()=>{
 
   /* ---------- LOCOMOTIVE ---------- */
   const loco=new THREE.Group();scene.add(loco);
-  const locoGreen=new THREE.MeshStandardMaterial({color:0x1f7a5a,roughness:.4,metalness:.35,flatShading:true});
-  const locoBlack=new THREE.MeshStandardMaterial({color:0x2b3139,roughness:.55,metalness:.4,flatShading:true});
-  const red=M(0xa8402f);
+  const locoGreen=paint(0x165a42,{roughness:.24,metalness:.32,envMapIntensity:1.05});
+  const locoBlack=paint(0x1a1d22,{roughness:.42,metalness:.5});
+  const red=paint(0xa3221c,{roughness:.32,metalness:.2});
+  const copperMat=paint(0xc8703a,{roughness:.22,metalness:.95,envMapIntensity:1.3});
+  const steelMat=paint(0xb9c0c8,{roughness:.18,metalness:1,envMapIntensity:1.2});
   loco.add(mesh(box(4.4,2.6,2.9),locoGreen,-.6,2.2,0));loco.add(mesh(box(4,.5,2.5),locoBlack,-.6,3.7,0));
   // kabina je dutá: oknem je vidět strojvedoucí
   for(const [w,h,d,x,y,zz] of [[3.6,3.4,.12,3.6,2.9,-1.44],[.12,3.4,3,1.86,2.9,0],[.12,3.4,3,5.34,2.9,0],[3.6,1.75,.12,3.6,2.075,1.44],[3.6,.55,.12,3.6,4.325,1.44],[1.05,1.1,.12,2.325,3.5,1.44],[1.05,1.1,.12,4.875,3.5,1.44]])loco.add(mesh(box(w,h,d),locoGreen,x,y,zz));
-  loco.add(mesh(box(4.2,.3,3.4),locoBlack,3.6,4.75,0));
+  {const cr=mesh(archGeo(4.5,1.85,.42,.12),locoBlack,3.6,4.62,0);loco.add(cr)}
   loco.add(mesh(new THREE.PlaneGeometry(3.36,3.2),new THREE.MeshStandardMaterial({color:0x2a4a3c,roughness:.9}),3.6,2.9,-1.37));
   for(const [w,h,x,y] of [[1.6,.08,3.6,4.05],[1.6,.08,3.6,2.95],[.08,1.16,2.82,3.5],[.08,1.16,4.38,3.5]])loco.add(mesh(box(w,h,.16),brassMat,x,y,1.46));
   loco.add(mesh(box(.9,.5,.8),locoBlack,3.6,2.1,.25));
   const driverSlot=new THREE.Group();driverSlot.position.set(3.6,2.12,.2);driverSlot.scale.setScalar(1.2);loco.add(driverSlot);
   const cabLight=new THREE.PointLight(0xffe4b8,0,5,1.6);cabLight.position.set(3.6,4.1,.9);loco.add(cabLight);
   let driverAv=null,driverKey="";
-  const boiler=mesh(cyl(1.3,1.3,8,18),locoGreen,9.6,2.85,0);boiler.rotation.z=Math.PI/2;loco.add(boiler);
-  for(const bx of [7,9.4,11.8]){const band=mesh(cyl(1.33,1.33,.18,18),brassMat,bx,2.85,0);band.rotation.z=Math.PI/2;loco.add(band)}
-  const smokebox=mesh(cyl(1.38,1.38,1.6,18),locoBlack,14.2,2.85,0);smokebox.rotation.z=Math.PI/2;loco.add(smokebox);
-  loco.add(mesh(cyl(.45,.38,1.7,12),locoBlack,13.6,4.9,0));loco.add(mesh(cyl(.6,.6,.25,12),locoBlack,13.6,5.8,0));
-  loco.add(mesh(sph(.7,12,8,Math.PI/2),brassMat,10.4,4.1,0));
-  loco.add(mesh(box(.4,.6,3),red,15.2,1.4,0));
-  const cc=mesh(cone(1.4,1.4,4),locoBlack,15.6,.75,0);cc.rotation.z=-Math.PI/2;cc.scale.set(1,.8,1);loco.add(cc);
-  loco.add(mesh(sph(.32,12,8),new THREE.MeshBasicMaterial({color:0xfff1c8}),15.15,3.3,0));
+  const boiler=mesh(cyl(1.3,1.3,8,40),locoGreen,9.6,2.85,0);boiler.rotation.z=Math.PI/2;loco.add(boiler);
+  for(const bx of [5.75,7,9.4,11.8,13.35]){const band=mesh(cyl(1.335,1.335,.14,40),brassMat,bx,2.85,0);band.rotation.z=Math.PI/2;loco.add(band)}
+  const smokebox=mesh(cyl(1.38,1.38,1.6,40),locoBlack,14.2,2.85,0);smokebox.rotation.z=Math.PI/2;loco.add(smokebox);
+  loco.add(mesh(lathe([[0,0],[.85,0],[.62,.18],[.47,.45],[.44,1.2],[.5,1.45],[.6,1.62],[.66,1.72],[.6,1.8],[.42,1.8],[.42,1.1],[0,1.1]],28),locoBlack,13.85,3.95,0));
+  loco.add(mesh(lathe([[.5,0],[.62,.05],[.68,.14],[.62,.22],[.5,.22]],28),copperMat,13.85,5.55,0));
+  // parní dóm, pískovník, pojistné ventily, píšťala, zábradlí
+  loco.add(mesh(lathe([[0,0],[.95,0],[.74,.16],[.66,.5],[.6,.82],[.46,1.02],[.22,1.12],[0,1.14]],28),brassMat,10.4,3.85,0));
+  loco.add(mesh(lathe([[0,0],[.78,0],[.6,.14],[.55,.5],[.42,.68],[0,.74]],24),locoGreen,7.9,3.95,0));loco.add(mesh(cyl(.3,.34,.1,20),brassMat,7.9,4.72,0));
+  for(const dz of [-.22,.22]){loco.add(mesh(lathe([[.16,0],[.12,.1],[.1,.42],[.15,.5],[.12,.56],[0,.6]],16),brassMat,6.3,4.08,dz))}
+  loco.add(mesh(lathe([[.07,0],[.07,.3],[.13,.34],[.13,.62],[.16,.66],[0,.72]],16),brassMat,5.75,4.1,0));
+  for(const z of [-1.42,1.42]){const hr=mesh(cyl(.04,.04,7.6,8),brassMat,9.8,3.45,z);hr.rotation.z=Math.PI/2;loco.add(hr);for(const x of [6.4,8.8,11.2,13.4])loco.add(mesh(cyl(.025,.025,.42,6),brassMat,x,3.25,z*.94))}
+  // dvířka dýmnice s ozdobným kroužkem a číslem
+  {const d=mesh(cyl(1.18,1.22,.12,40),locoBlack,15.05,2.85,0);d.rotation.z=Math.PI/2;loco.add(d);const r=mesh(new THREE.TorusGeometry(1.15,.05,8,40),brassMat,15.1,2.85,0);r.rotation.y=Math.PI/2;loco.add(r);
+   const hb=mesh(box(.06,.09,.8),brassMat,15.14,2.75,0);loco.add(hb);const hk=mesh(cyl(.11,.11,.1,16),brassMat,15.16,2.75,0);hk.rotation.z=Math.PI/2;loco.add(hk);
+   const np=mesh(new THREE.PlaneGeometry(.95,.32),new THREE.MeshBasicMaterial({map:canvasTex(192,64,(g,w,h)=>{g.fillStyle="#d6a64a";g.fillRect(0,0,w,h);g.fillStyle="#1a1d22";g.fillRect(5,5,w-10,h-10);g.fillStyle="#f2d68a";g.font="700 36px Georgia,serif";g.textAlign="center";g.textBaseline="middle";g.fillText("001",w/2,h/2+2)})}),15.15,3.6,0);np.rotation.y=Math.PI/2;loco.add(np)}
+  // pojezdová lávka s červenou bočnicí nad koly
+  for(const z of [-1.6,1.6]){loco.add(mesh(box(9.4,.08,.55),locoBlack,10.15,2.22,z));loco.add(mesh(box(9.4,.22,.05),red,10.15,2.08,z*1.02))}
+  // válce a křižák
+  for(const z of [-1.62,1.62]){const c=mesh(cyl(.44,.44,1.5,24),locoGreen,14.35,1.55,z);c.rotation.z=Math.PI/2;loco.add(c);for(const x of [13.6,15.1]){const e=mesh(cyl(.47,.47,.08,24),brassMat,x,1.55,z);e.rotation.z=Math.PI/2;loco.add(e)}}
+  // zlaté linkování na kabině a zásobníku
+  {const lt=(w,h)=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(w,h,(g,W,H)=>{for(const [ins,lw,a] of [[12,5,.95],[22,2,.7]]){g.strokeStyle=`rgba(232,196,110,${a})`;g.lineWidth=lw;g.beginPath();g.roundRect?g.roundRect(ins,ins,W-2*ins,H-2*ins,16):g.rect(ins,ins,W-2*ins,H-2*ins);g.stroke()}
+     g.fillStyle="rgba(232,196,110,.9)";for(const [x,y] of [[22,22],[W-22,22],[22,H-22],[W-22,H-22]]){g.beginPath();g.arc(x,y,5,0,7);g.fill()}})});
+   loco.add(mesh(new THREE.PlaneGeometry(3.4,1.55),lt(448,204),3.6,2.07,1.505));loco.add(mesh(new THREE.PlaneGeometry(4.1,2.25),lt(448,246),-.6,2.25,1.46))}
+  // uhlí na zásobníku za kabinou
+  {const coalM=paint(0x15171b,{roughness:.55,metalness:.1,flatShading:true});const r=rng(77);for(let i=0;i<26;i++){const c=mesh(new THREE.DodecahedronGeometry(.28+r()*.22,0),coalM,-2.4+r()*3.4,3.55+r()*.35,-1.05+r()*2.1);c.rotation.set(r()*3,r()*3,r()*3);loco.add(c)}}
+    loco.add(mesh(box(.4,.6,3),red,15.2,1.4,0));
+  // pluh (cowcatcher) z lamel + nárazníky
+  for(let i=-4;i<=4;i++){const sl=mesh(box(.09,1.25,.13),locoBlack,15.7-Math.abs(i)*.05,.68,i*.33);sl.rotation.z=-.75;sl.rotation.y=i*.06;loco.add(sl)}
+  loco.add(mesh(box(.14,.12,3),brassMat,15.42,1.15,0));
+  for(const z of [-1.05,1.05]){const st=mesh(cyl(.09,.09,.38,10),locoBlack,15.55,1.4,z);st.rotation.z=Math.PI/2;loco.add(st);const bh=mesh(cyl(.24,.24,.08,18),brassMat,15.76,1.4,z);bh.rotation.z=Math.PI/2;loco.add(bh)}
+  {const lh=mesh(box(.6,.62,.62),locoBlack,14.95,4.55,0);loco.add(lh);loco.add(mesh(box(.5,.08,.7),locoBlack,14.95,4.9,0));const lr=mesh(new THREE.TorusGeometry(.24,.05,8,24),brassMat,15.27,4.55,0);lr.rotation.y=Math.PI/2;loco.add(lr)}
+  loco.add(mesh(sph(.21,16,10),new THREE.MeshBasicMaterial({color:0xfff6d8}),15.2,4.55,0));
   const beamGeo=new THREE.ConeGeometry(4,26,20,1,true);beamGeo.translate(0,-13,0);
-  const beam=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));beam.position.set(15.3,3.3,0);beam.rotation.z=Math.PI/2+.08;loco.add(beam);
-  const spot=new THREE.SpotLight(0xffd79a,0,60,.45,.6,1);spot.position.set(15.3,3.3,0);spot.target.position.set(40,0,0);loco.add(spot);loco.add(spot.target);
+  const beam=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));beam.position.set(15.3,4.55,0);beam.rotation.z=Math.PI/2+.08;loco.add(beam);
+  const spot=new THREE.SpotLight(0xffd79a,0,60,.45,.6,1);spot.position.set(15.3,4.55,0);spot.target.position.set(40,0,0);loco.add(spot);loco.add(spot.target);
   loco.add(mesh(box(15,.5,2.4),locoBlack,6.8,1.25,0));
   const locoWheels=[];
   for(const [wx,r] of [[-1.9,.5],[.7,.5],[7.4,1.05],[9.8,1.05],[12.2,1.05],[14.2,.6]]){
-    for(const z of [1.3,-1.3]){const w=mesh(cyl(r,r,.22,18),wheelMat,wx,r+.05,z);w.rotation.x=Math.PI/2;loco.add(w)}
-    const hub=mesh(box(.18,r*1.7,.05),brassMat,wx,r+.05,1.43);loco.add(hub);locoWheels.push({m:hub,r})}
-  const rod=mesh(box(5,.16,.08),brassMat,9.8,1.1,1.5);loco.add(rod);
+    const drive=r>1;for(const z of [1.3,-1.3]){const wg=new THREE.Group();wg.position.set(wx,r+.05,z);const fm=drive?driveFaceMat:smallFaceMat;const w=new THREE.Mesh(cyl(r,r,.24,32),[wheelMat,fm,fm]);w.rotation.x=Math.PI/2;wg.add(w);
+      if(drive){const pin=mesh(cyl(.09,.09,.3,10),steelMat,.5,0,z>0?.2:-.2);pin.rotation.x=Math.PI/2;wg.add(pin)}loco.add(wg);locoWheels.push({m:wg,r})}}
+  const rod=mesh(box(5.1,.16,.08),steelMat,9.8,1.1,1.5);loco.add(rod);const mainRod=mesh(box(3,.18,.08),steelMat,0,0,1.6);loco.add(mainRod);const cross=mesh(box(.5,.3,.2),steelMat,0,1.55,1.62);loco.add(cross);const pRod=mesh(cyl(.05,.05,1.4,8),steelMat,0,1.55,1.62);pRod.rotation.z=Math.PI/2;loco.add(pRod);
   const plateTex=canvasTex(256,64,(g,w,h)=>{g.fillStyle="#7a2a1c";g.fillRect(0,0,w,h);g.strokeStyle="#c9973f";g.lineWidth=5;g.strokeRect(4,4,w-8,h-8);g.fillStyle="#ffe2b0";g.font="600 34px IBM Plex Mono, monospace";g.textAlign="center";g.textBaseline="middle";g.fillText("VF 001",w/2,h/2+2)});
   loco.add(mesh(new THREE.PlaneGeometry(1.9,.48),new THREE.MeshBasicMaterial({map:plateTex}),3.6,2.2,1.52));
   loco.position.x=-.4;
@@ -796,30 +855,66 @@ const Game=(()=>{
     stationSign.visible=!!id;if(id)drawStation(name||id);
     const b=id&&LM[id]?LM[id]():null;if(!b)return;lmFar.add(b.far);lmNear.add(b.near);lmFar.userData.spin=b.far.userData.spin;castAll(b.near)}
   const smokeTex=canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,"rgba(255,255,255,.95)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,64,64)});
+  const steamC=Array.from({length:12},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));scene.add(s);return{s,age:i/12*1.2,life:1.2}});
   const smoke=Array.from({length:34},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));scene.add(s);return{s,age:i/34*4,life:4}});
 
   /* ---------- WAGON POOL ---------- */
   const POOL=31;const pickables=[];
   function texCanvas(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.anisotropy=4;return{c,t}}
+  const ROOF_GEO=archGeo(WL+.3,1.74,.62,.14);
+  const ROOFDET_GEO=mergeParts([...[-4.2,-2.1,0,2.1,4.2].flatMap(x=>[part(cyl(.11,.14,.2,10),x,4.73,.82),part(cyl(.2,.2,.06,12),x,4.85,.82),part(cyl(.11,.14,.2,10),x,4.73,-.82),part(cyl(.2,.2,.06,12),x,4.85,-.82)]),
+    ...[-3,0,3].map(x=>part(cyl(.16,.2,.16,12),x,4.95,0))]);
+  const UNDER_GEO=mergeParts([
+    ...[-WL/2+2.3,WL/2-2.3].flatMap(bx=>[part(box(2.9,.2,.12),bx,1.0,1.42),part(box(2.9,.2,.12),bx,1.0,-1.42),part(box(.5,.28,2.7),bx,.86,0),
+      ...[-.75,.75].flatMap(o=>[part(box(.3,.32,.12),bx+o,.53,1.4),part(box(.7,.07,.12),bx+o,.8,1.42),part(box(.56,.07,.12),bx+o,.87,1.42),part(box(.42,.07,.12),bx+o,.94,1.42)])]),
+    part(cyl(.035,.035,1.75,6),-2.05,.75,1.1,0,0,-1.18),part(cyl(.035,.035,2.4,6),0,.5,1.1,0,0,Math.PI/2),part(cyl(.035,.035,1.75,6),2.05,.75,1.1,0,0,1.18),
+    part(box(.1,.45,.1),-1.2,.73,1.1),part(box(.1,.45,.1),1.2,.73,1.1),part(box(1.6,.5,.55),0,.72,.55),
+    ...[-1,1].flatMap(sx=>[part(cyl(.09,.09,.36,10),sx*(WL/2+.15),1.15,1.0,0,0,Math.PI/2),part(cyl(.09,.09,.36,10),sx*(WL/2+.15),1.15,-1.0,0,0,Math.PI/2),
+      part(box(.52,.06,.36),sx*(WL/2-.5),.82,1.66),part(box(.52,.06,.36),sx*(WL/2-.5),.5,1.66),part(box(.05,.5,.05),sx*(WL/2-.26),.7,1.8),part(box(.05,.5,.05),sx*(WL/2-.74),.7,1.8),
+      ...[0,1,2,3,4].map(k=>part(box(.07,k%2?2.3:2.45,k%2?1.7:1.85),sx*(WL/2+.05+k*.085),2.66,0))])]);
+  const WBRASS_GEO=mergeParts([...[-1,1].flatMap(sx=>[part(cyl(.22,.22,.07,16),sx*(WL/2+.34),1.15,1.0,0,0,Math.PI/2),part(cyl(.22,.22,.07,16),sx*(WL/2+.34),1.15,-1.0,0,0,Math.PI/2),
+    part(cyl(.035,.035,1.9,6),sx*(WL/2-.2),2.8,1.6),part(box(.05,.05,.14),sx*(WL/2-.2),3.75,1.53),part(box(.05,.05,.14),sx*(WL/2-.2),1.85,1.53)])]);
+  // rámečky oken (mosaz se zaoblenými rohy a horní větračkou)
+  const winFrameMat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(2048,222,(g,w,h)=>{const pw=(WL-4*1.9)/5,sx=w/WL;
+    for(let i=0;i<4;i++){const x0=(pw+i*(pw+1.9))*sx,x1=x0+1.9*sx,y0=(.65-.525)/1.3*h,y1=h-y0;const rr=22;
+      const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,"#fff0b8");gr.addColorStop(.25,"#d6a64a");gr.addColorStop(.6,"#9a6c22");gr.addColorStop(1,"#e6bd62");
+      g.strokeStyle=gr;g.lineWidth=12;g.beginPath();g.roundRect?g.roundRect(x0+4,y0+4,x1-x0-8,y1-y0-8,rr):g.rect(x0+4,y0+4,x1-x0-8,y1-y0-8);g.stroke();
+      g.fillStyle="rgba(0,0,0,0)";g.strokeStyle="rgba(40,25,5,.55)";g.lineWidth=3;g.beginPath();g.roundRect?g.roundRect(x0+11,y0+11,x1-x0-22,y1-y0-22,rr-6):g.rect(x0+11,y0+11,x1-x0-22,y1-y0-22);g.stroke();
+      g.fillStyle=gr;g.fillRect(x0+8,y0+(y1-y0)*.27,x1-x0-16,6)}})});
+  // zlaté linkování spodních panelů
+  const liningMat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(2048,214,(g,w,h)=>{
+    const panel=(x0,x1)=>{for(const [ins,lw,a] of [[14,5,.95],[26,2,.7]]){g.strokeStyle=`rgba(232,196,110,${a})`;g.lineWidth=lw;g.beginPath();g.roundRect?g.roundRect(x0+ins,ins,x1-x0-2*ins,h-2*ins,18):g.rect(x0+ins,ins,x1-x0-2*ins,h-2*ins);g.stroke()}
+      g.fillStyle="rgba(232,196,110,.9)";for(const [x,y] of [[x0+26,26],[x1-26,26],[x0+26,h-26],[x1-26,h-26]]){g.beginPath();g.arc(x,y,6,0,7);g.fill()}};
+    panel(0,w*.41);panel(w*.59,w);panel(w*.43,w*.57);
+    g.fillStyle="rgba(0,0,0,.18)";g.fillRect(0,h-10,w,10)})});
+  // nápis na krémovém pásu nad okny
+  const letterMat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(1024,48,(g,w,h)=>{g.fillStyle="#7a5a22";g.font="700 30px Georgia, 'Times New Roman', serif";g.textAlign="center";g.textBaseline="middle";
+    const t="V L A K   F O L L O W E R Ů";g.fillText(t,w/2,h/2+2);g.fillRect(w/2-330,h/2,120,2);g.fillRect(w/2+210,h/2,120,2)})});
   function makeSlot(k){
     const g=new THREE.Group();scene.add(g);const s={g,n:-1,k};
     s.floor=mesh(box(WL,.35,3),underMat,0,1.12,0);g.add(s.floor);
     s.back=mesh(box(WL,2.95,.12),bodyMats[0],0,2.68,-1.44);g.add(s.back);
-    s.endA=mesh(box(.14,2.95,3),bodyMats[0],-WL/2+.07,2.68,0);s.endB=mesh(box(.14,2.95,3),bodyMats[0],WL/2-.07,2.68,0);g.add(s.endA,s.endB);
-    s.roof=mesh(box(WL+.3,.24,3.4),roofMat,0,4.25,0);g.add(s.roof);s.roof2=mesh(box(WL-.6,.28,2.5),roofMat,0,4.48,0);g.add(s.roof2);
+    s.endA=mesh(box(.14,2.95,3),bodyMats[0],-WL/2+.07,2.68,0);s.endB=mesh(box(.14,2.95,3),bodyMats[0],WL/2-.07,2.68,0);g.add(s.endA,s.endB);s.endUp=[mesh(box(.16,1.6,3.02),creamMat,-WL/2+.07,3.35,0),mesh(box(.16,1.6,3.02),creamMat,WL/2-.07,3.35,0)];g.add(...s.endUp);
+    s.roof=mesh(ROOF_GEO,roofMat,0,4.1,0);g.add(s.roof);s.roof2=mesh(box(WL-1.6,.2,1.05),roofMat,0,4.78,0);g.add(s.roof2);g.add(new THREE.Mesh(ROOFDET_GEO,roofMat));
     s.front=new THREE.Group();g.add(s.front);
     s.fLow=mesh(box(WL,1.3,.12),bodyMats[0],0,1.9,1.44);s.fUp=mesh(box(WL,.55,.12),bodyMats[0],0,3.87,1.44);s.front.add(s.fLow,s.fUp);
     s.pillars=[];const pw=(WL-4*1.9)/5;for(let i=0;i<5;i++){const p=mesh(box(pw,1.05,.12),bodyMats[0],-WL/2+pw/2+i*(pw+1.9),3.07,1.44);s.front.add(p);s.pillars.push(p)}
     s.wins=[];for(let i=0;i<4;i++){const w=new THREE.Mesh(winGeo,winMats[0]);w.position.set(-WL/2+pw+.95+i*(pw+1.9),3.07,1.46);s.front.add(w);s.wins.push(w)}
     s.front.add(mesh(box(WL,.07,.05),brassMat,0,2.5,1.52));
+    s.front.add(mesh(box(WL+.12,.09,.16),roofMat,0,4.12,1.5));s.front.add(mesh(box(WL,.16,.14),underMat,0,1.27,1.5));
+    s.front.add(mesh(new THREE.PlaneGeometry(WL,1.3),winFrameMat,0,3.07,1.475));
+    s.lining=mesh(new THREE.PlaneGeometry(WL-.1,1.25),liningMat,0,1.9,1.503);s.front.add(s.lining);
+    s.front.add(mesh(new THREE.PlaneGeometry(WL-.4,.5),letterMat,0,3.87,1.503));
     s.plate=texCanvas(256,64);s.front.add(mesh(new THREE.PlaneGeometry(1.8,.45),new THREE.MeshBasicMaterial({map:s.plate.t,transparent:true}),0,1.8,1.51));
     for(let i=0;i<4;i++){const w=new THREE.Mesh(winGeo,nightWinMat);w.position.set(-WL/2+pw+.95+i*(pw+1.9),3.07,-1.37);g.add(w)}
-    s.spokes=[];for(const bx of [-WL/2+2.3,WL/2-2.3]){g.add(mesh(box(2.8,.5,2.3),underMat,bx,.72,0));for(const o of [-.75,.75]){const w=mesh(cyl(.48,.48,.2,16),wheelMat,bx+o,.53,1.22);w.rotation.x=Math.PI/2;g.add(w);const sp=mesh(box(.12,.8,.04),brassMat,bx+o,.53,1.33);g.add(sp);s.spokes.push(sp)}}
+    s.spokes=[];for(const bx of [-WL/2+2.3,WL/2-2.3])for(const o of [-.75,.75]){const wg=new THREE.Group();wg.position.set(bx+o,.53,1.22);const w=new THREE.Mesh(cyl(.48,.48,.2,24),[wheelMat,wagonFaceMat,wagonFaceMat]);w.rotation.x=Math.PI/2;wg.add(w);g.add(wg);s.spokes.push(wg)}
+    g.add(new THREE.Mesh(UNDER_GEO,underMat));g.add(new THREE.Mesh(WBRASS_GEO,brassMat));
+    s.tail=new THREE.Group();s.tail.visible=false;g.add(s.tail);for(const z of [-1.05,1.05]){s.tail.add(mesh(cyl(.17,.2,.32,12),roofMat,-WL/2-.12,3.75,z));const l=mesh(sph(.13,12,8),new THREE.MeshBasicMaterial({color:0xff3a2a}),-WL/2-.2,3.75,z);s.tail.add(l)}
     g.add(mesh(box(GAP+.2,.22,.4),underMat,WL/2+GAP/2,1.0,0));
-    s.signC=texCanvas(512,80);s.sign=mesh(new THREE.PlaneGeometry(6,.94),new THREE.MeshBasicMaterial({map:s.signC.t,transparent:true}),0,5.15,.6);g.add(s.sign);
+    s.signC=texCanvas(512,80);s.sign=mesh(new THREE.PlaneGeometry(6,.94),new THREE.MeshBasicMaterial({map:s.signC.t,transparent:true}),0,5.45,.6);g.add(s.sign);
     s.deco=mesh(new THREE.PlaneGeometry(WL-.2,1.25),goldDecoMat,0,1.9,1.505);s.deco.visible=false;s.front.add(s.deco);
-    s.paris=new THREE.Group();s.paris.visible=false;g.add(s.paris);{const t=mesh(new THREE.PlaneGeometry(WL-.2,1.25),tricolorMat,0,1.9,1.506);s.paris.add(t);const e=makeEiffel();e.position.set(0,4.62,0);s.paris.add(e);s.eiffel=e}
-    s.barca=new THREE.Group();s.barca.visible=false;g.add(s.barca);{s.barcaFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,1.507);s.barcaFront.visible=false;s.front.add(s.barcaFront);const bk=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,-1.507);bk.rotation.y=Math.PI;s.barca.add(bk);const e=makeBarcaTop();e.position.set(0,4.62,0);s.barca.add(e);s.barcaTop=e}
+    s.paris=new THREE.Group();s.paris.visible=false;g.add(s.paris);{const t=mesh(new THREE.PlaneGeometry(WL-.2,1.25),tricolorMat,0,1.9,1.506);s.paris.add(t);const e=makeEiffel();e.position.set(0,4.86,0);s.paris.add(e);s.eiffel=e}
+    s.barca=new THREE.Group();s.barca.visible=false;g.add(s.barca);{s.barcaFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,1.507);s.barcaFront.visible=false;s.front.add(s.barcaFront);const bk=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,-1.507);bk.rotation.y=Math.PI;s.barca.add(bk);const e=makeBarcaTop();e.position.set(0,4.86,0);s.barca.add(e);s.barcaTop=e}
     s.sparks=new THREE.Group();s.sparks.visible=false;g.add(s.sparks);
     for(let i=0;i<9;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));sp.position.set(-WL/2+.6+Math.random()*(WL-1.2),1.4+Math.random()*3.1,1.6);sp.scale.setScalar(.5);sp.userData.ph=Math.random()*6.28;sp.userData.sp=1.5+Math.random()*2;s.sparks.add(sp)}
     for(const m of [s.back,s.fLow,s.fUp,s.roof,...s.pillars,...s.wins]){m.userData.slot=s;pickables.push(m)}
@@ -834,7 +929,7 @@ const Game=(()=>{
     s.n=n;s.g.visible=true;s.g.position.x=wagonX(n);
     const sp=specialsMap().get(n);const r=rng(n*2654435761);
     const gold=isGold(n);s.gold=gold;const bm0=sp?specialMat:bodyMats[Math.floor(r()*bodyMats.length)];const bm=gold?goldMat:bm0;s.baseMat=bm0;
-    const bc=!gold&&hasExtra(n,"barca");for(const m of [s.back,s.endA,s.endB,s.fLow,s.fUp,...s.pillars])m.material=bc?barcaBodyMat:bm;s.roof.material=s.roof2.material=gold?goldRoofMat:bc?barcaRoofMat:roofMat;s.sparks.visible=gold;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
+    const bc=!gold&&hasExtra(n,"barca");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=bc?barcaBodyMat:bm;const up=gold?goldMat:bc?barcaRoofMat:creamMat;for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:bc?barcaRoofMat:roofMat;s.sparks.visible=gold;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
     for(const w of s.wins){w.material=r()<.86?winMats[Math.floor(r()*winMats.length)]:darkWinMat}
     drawPlate(s,n,!!sp||gold||pw||bc);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
   }
@@ -1115,7 +1210,7 @@ const Game=(()=>{
       if(occ.nick)set(x,3.6,`<small>${occ.me?"Tohle jsi ty · ":""}vagón № ${fmt(focusN)}</small>${isSupporter(occ.nick)?"⭐ ":""}@${esc(occ.nick)}${isSupporter(occ.nick)?"<small>podporovatel vlaku 💛</small>":""}${occ.me&&expiringSoon(myTicket)?"<small>⚠️ nenašli jsme tvůj follow</small>":(occ.me&&!occ.public?"<small>nick vidíš jen ty</small>":"")}`,"lbl big"+(occ.me?" me":""));
       else set(x,3.6,`<small>vagón № ${fmt(focusN)}</small>${!ONLINE||HIDDEN.has(focusN)?"cestující se skrytým nickem":(RECOVERING?"čeká na návrat cestujícího":"volný vagón")}`,"lbl big anon");
     }else if(z>.3){const nm=publicNicks();
-      for(const s of slots){if(!s.g.visible||s.n<1)continue;const n=nm.get(s.n);if(!n)continue;const me=myTicket&&+myTicket.wagon===s.n;set(s.g.position.x,s.sign.visible?6.1:5.1,(me?"Ty · ":"")+"@"+esc(n),"lbl"+(me?" me":""))}}
+      for(const s of slots){if(!s.g.visible||s.n<1)continue;const n=nm.get(s.n);if(!n)continue;const me=myTicket&&+myTicket.wagon===s.n;set(s.g.position.x,s.sign.visible?6.4:5.4,(me?"Ty · ":"")+"@"+esc(n),"lbl"+(me?" me":""))}}
     for(let j=i;j<lblPool.length;j++)lblPool[j].d.hidden=true;
   }
 
@@ -1162,7 +1257,9 @@ const Game=(()=>{
     dummy.scale.set(1,1,1);for(let i=0;i<PO;i++){dummy.position.set(wrap(i*34-travel,PO*34,cx),3.5,-4.2);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix)}poles.instanceMatrix.needsUpdate=true;
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
     const near=Math.abs(cx)<170;loco.visible=near;
-    if(near){for(const w of locoWheels)w.m.rotation.z=-travel/w.r;const a=-travel/1.05;rod.position.set(9.8+Math.cos(a)*.5,1.1+Math.sin(a)*.5,1.5)}
+    if(near){for(const w of locoWheels)w.m.rotation.z=-travel/w.r;const a=-travel/1.05;const px=9.8+Math.cos(a)*.5,py=1.1+Math.sin(a)*.5;rod.position.set(px,py,1.5);const dy=1.55-py,cxh=px+Math.sqrt(9-dy*dy);mainRod.position.set((px+cxh)/2,(py+1.55)/2,1.6);mainRod.rotation.z=Math.atan2(dy,cxh-px);cross.position.x=cxh;pRod.position.x=cxh+.7}
+    {const mv=Math.abs(travel-(steamC.lt??travel));steamC.lt=travel;for(const p of steamC){if(!near||reduce||mv<.002){p.s.visible=false;continue}p.s.visible=true;p.age+=dt;if(p.age>p.life)p.age-=p.life;const u=p.age/p.life,side=(p.s.id%2)?1:-1;
+      p.s.position.set(loco.position.x+14.6-u*3.2,.75+u*.9,side*(1.75+u*1.4));const sc=.7+u*2.4;p.s.scale.set(sc,sc*.8,1);p.s.material.opacity=.5*(1-u)*Math.min(1,u*6)}}
     for(const p of smoke){if(!near||reduce){p.s.visible=false;continue}p.s.visible=true;p.age+=dt;if(p.age>p.life)p.age-=p.life;const u=p.age/p.life;p.s.position.set(13.2-u*18,6+u*5+Math.sin(u*6+p.life)*.4,(u*2-.5)*.6);const sc=1.2+u*5;p.s.scale.set(sc,sc,1);p.s.material.opacity=.55*(1-u)*Math.min(1,u*8)}
     if(driverAv&&loco.visible&&!reduce){driverAv.t+=dt;driverAv.armR.rotation.set(0,0,-2.6+Math.sin(driverAv.t*5)*.35);driverAv.head.rotation.y=Math.sin(driverAv.t*.8)*.25}
     if(av&&interior.visible){av.t+=dt;if(av.waves&&!reduce){const w=Math.sin(av.t*7)*.35;av.armR.rotation.set(0,0,-2.6+w)}av.head.rotation.y=reduce?0:Math.sin(av.t*.9)*.18}
