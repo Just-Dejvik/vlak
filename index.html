@@ -495,8 +495,9 @@ function genitive(id){const m={pardubice:"Pardubic",kolin:"Kolína",praha:"Prahy
 /* tickets */
 function loadMy(){try{const s=lsGet(MYKEY);myTicket=s?JSON.parse(s):null}catch(e){myTicket=null}}
 function saveMy(){if(myTicket)lsSet(MYKEY,JSON.stringify(myTicket));else lsDel(MYKEY)}
-const BARCA_NICKS=new Set(["v.hackl_"]);
-function occupant(n){const o=occupant0(n);if(o.nick&&BARCA_NICKS.has(String(o.nick).toLowerCase())&&!(o.extras||[]).includes("barca"))o.extras=[...(o.extras||[]),"barca"];return o}
+// dárky přidělené natrvalo podle nicku (navíc k těm ze Správy)
+const NICK_EXTRAS={"v.hackl_":["barca"],"denis_.v15":["mtb"]};
+function occupant(n){const o=occupant0(n);const add=o.nick&&NICK_EXTRAS[String(o.nick).toLowerCase()];if(add){const xs=new Set(o.extras||[]);add.forEach(k=>xs.add(k));o.extras=[...xs]}return o}
 function occupant0(n){
   if(myTicket&&+myTicket.wagon===n){const e=ONLINE?ROSTER_MAP.get(n):null;return{nick:myTicket.nick,me:true,public:myTicket.public,avatar:myTicket.avatar||seededAvatar(hashStr(myTicket.nick)),extras:myTicket.extras||(e&&e[3])||[]}}
   if(ONLINE){const e=ROSTER_MAP.get(n);if(e)return{nick:e[1],me:false,public:true,avatar:e[2]||seededAvatar(hashStr(e[1])),extras:e[3]||[]}}
@@ -1013,6 +1014,27 @@ const Game=(()=>{
       const turtle=new THREE.Group();turtle.add(mesh(sph(.14,10,8,Math.PI*.5),M(0x6b5a2a),0,0,0));turtle.add(mesh(sph(.05,8,6),M(0x8aa05a),.17,.03,0));for(const [x,z] of [[-.09,-.1],[.09,-.1],[-.09,.1],[.09,.1]])turtle.add(mesh(sph(.035,6,4),M(0x8aa05a),x,0,z));turtle.position.set(.3,.86,.15);g.add(turtle);
       const liz=new THREE.Group();const lm=M(0xd08a2a);const lb=mesh(box(.22,.05,.07),lm);liz.add(lb);liz.add(mesh(box(.08,.045,.06),lm,.14,.01,0));const lt=mesh(cone(.03,.22,5),lm,-.21,0,0);lt.rotation.z=Math.PI/2;liz.add(lt);for(const [x,z] of [[-.06,-.06],[.06,-.06],[-.06,.06],[.06,.06]])liz.add(mesh(box(.03,.02,.06),lm,x,-.02,z*1.2));liz.position.set(.48,1.03,-.1);liz.rotation.y=.6;g.add(liz);
       g.add(mesh(box(1.2,.06,.12),new THREE.MeshBasicMaterial({color:0xfff1c4}),0,1.57,0));
+    }
+    if(kind==="mtb"){
+      // černé celoodpružené horské kolo opřené u stěny
+      const bk=new THREE.Group();bk.position.set(-3.0,1.305,-.95);bk.rotation.y=.1;bk.scale.setScalar(1.15);g.add(bk);
+      const frameM=paint(0x16181c,{roughness:.55,metalness:.35}),goldM=paint(0xd9a23a,{roughness:.25,metalness:.9}),redM=paint(0xd2342b,{roughness:.4,metalness:.3}),tireM=M(0x111214),greyM=paint(0x8b9199,{roughness:.3,metalness:.8});
+      const tube=(a,b,r,m,z=0)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);const t=mesh(cyl(r,r,L,10),m,(a[0]+b[0])/2,(a[1]+b[1])/2,z);t.rotation.z=Math.atan2(dy,dx)-Math.PI/2;bk.add(t);return t};
+      const spokeTex=canvasTex(128,128,(c,w,h)=>{c.strokeStyle="#9aa1a8";c.lineWidth=1.6;for(let i=0;i<28;i++){const a=i/28*Math.PI*2;c.beginPath();c.moveTo(64+Math.cos(a)*8,64+Math.sin(a)*8);c.lineTo(64+Math.cos(a+.35)*60,64+Math.sin(a+.35)*60);c.stroke()}c.fillStyle="#22252a";c.beginPath();c.arc(64,64,9,0,7);c.fill()});
+      const spokeM=new THREE.MeshBasicMaterial({map:spokeTex,transparent:true,side:THREE.DoubleSide,depthWrite:false});
+      for(const wx of [-.58,.6]){const t=mesh(new THREE.TorusGeometry(.4,.065,10,28),tireM,wx,.46,0);bk.add(t);const r=mesh(new THREE.TorusGeometry(.34,.02,6,28),frameM,wx,.46,0);bk.add(r);
+        const sp=mesh(new THREE.PlaneGeometry(.7,.7),spokeM,wx,.46,0);bk.add(sp);const rot=mesh(cyl(.1,.1,.012,16),greyM,wx,.46,.07);rot.rotation.x=Math.PI/2;bk.add(rot)}
+      const BB=[-.05,.34],RW=[-.58,.46],FW=[.6,.46],HT=[.43,1.0],HB=[.48,.84],ST=[-.21,.98];
+      tube(HB,BB,.05,frameM);tube(HT,[-.17,.86],.04,frameM);tube(BB,ST,.04,frameM);tube(HT,HB,.055,frameM);
+      for(const z of [-.06,.06]){tube(BB,RW,.025,frameM,z);tube(RW,[-.16,.7],.022,frameM,z)}
+      tube([-.1,.62],[.14,.7],.045,redM);tube([-.06,.635],[.1,.69],.06,frameM);tube([-.2,.7],[-.05,.72],.03,frameM);
+      for(const z of [-.075,.075]){tube([.47,.86],[.53,.66],.032,goldM,z);tube([.53,.66],FW,.026,frameM,z)}
+      bk.add(mesh(box(.06,.04,.2),frameM,.47,.88,0));
+      tube(HT,[.38,1.08],.025,frameM);const bar=mesh(cyl(.018,.018,.78,8),frameM,.38,1.08,0);bar.rotation.x=Math.PI/2;bk.add(bar);
+      for(const z of [-.36,.36]){const gr=mesh(cyl(.026,.026,.1,8),M(0x2a2d33),.38,1.08,z);gr.rotation.x=Math.PI/2;bk.add(gr)}
+      tube(ST,[-.24,1.06],.02,greyM);bk.add(mesh(box(.3,.05,.11),M(0x1d1f23),-.25,1.09,0));
+      const ch=mesh(cyl(.09,.09,.02,18),greyM,BB[0],BB[1],.07);ch.rotation.x=Math.PI/2;bk.add(ch);
+      for(const [dx,dy,z] of [[.14,.08,.1],[-.14,-.08,-.1]]){tube(BB,[BB[0]+dx,BB[1]+dy],.018,frameM,z);bk.add(mesh(box(.1,.025,.08),frameM,BB[0]+dx,BB[1]+dy,z*1.4))}
     }
     if(kind==="barca"){
       // zarámovaný dres s číslem 10 na zdi + šála na polici + míč na zemi
@@ -2076,7 +2098,7 @@ function bindIg(A){
 }
 let ADMIN_REC=null,ADMIN_COAL=null;
 let TFILTER="",RELINK=null;
-let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"]];
+let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"]];
 function ticketsCardHtml(){
   if(!ONLINE){
     return `<div class="card"><h3>Jízdenky</h3>
