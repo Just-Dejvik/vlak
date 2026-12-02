@@ -233,7 +233,29 @@ function collapse(t,tc){ // most se zřítí ve středu
 const SPL=[];{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6,transparent:true,opacity:.9,flatShading:true});for(let i=0;i<40;i++){const s=mesh(sph(.9,7,5),m.clone(),0,-999,0,false);scene.add(s);SPL.push({s,vx:(rnd()-.5)*14,vy:10+rnd()*14,vz:(rnd()-.5)*10})}}
 function splash(k,at){SPL.forEach(o=>{if(k<0||k>2.2){o.s.position.y=-999;return}const y=DEEP+o.vy*k-9.8*k*k;o.s.position.set(at.x+o.vx*k,Math.max(DEEP,y),at.z+o.vz*k);o.s.scale.setScalar(1+k*1.5);o.s.material.opacity=.9*(1-k/2.2)})}
 
+// --- díl 26: most se zřítí a lokomotiva se 3 vagóny zůstane viset přes hranu propasti ---
+const SFH=BS0+CARS[4].off-WL/2-.3;   // poloha čela vlaku, kdy 4. vagón stojí na hraně
+function collapseAll(t,tc){SEG.forEach((sg,i)=>{const k=t-tc-i*.07;if(k<0)return;sg.g.position.y=-4.9*k*k*1.4;sg.g.rotation.x=(i%2?1:-1)*k*.55;sg.g.rotation.z=((i%3)-1)*k*.35});
+  TOWERS.forEach((tw,i)=>{const k=t-tc-.1-i*.09;if(k<0)return;tw.g.rotation.x=(i%2?1:-1)*Math.min(1.1,k*k*.9);tw.g.rotation.z=(i-2)*Math.min(.5,k*k*.5);tw.g.position.y=-Math.min(30,k*k*5)})}
+function hangTrain(sf,a,t){placeTrain(-1,sf,t,{v:0});SMOKE.forEach(m=>m.material.opacity=0);
+  for(const c of CARS){const s=sf-c.off;if(s<=BS0)continue;const rel=s-BS0;const sw=Math.sin(t*1.4+c.off*.05)*.018*(a/1.57);
+    c.o.position.set(BX+Math.sin(t*1.1)*.25*(a/1.57),-rel*Math.sin(a),Z0-rel*Math.cos(a));c.o.rotation.set(-a,0,sw)}}
+const droop=k=>k<=0?0:Math.min(Math.PI/2,(Math.PI/2)*(1-Math.exp(-2.6*k)*Math.cos(5.2*k))*Math.min(1,k*1.6));
+const ROCKS=[];{const m=new THREE.MeshStandardMaterial({color:0x6b6258,roughness:1,flatShading:true});for(let i=0;i<26;i++){const r=mesh(new THREE.DodecahedronGeometry(.25+rnd()*.5,0),m,0,-999,0,false);scene.add(r);ROCKS.push({r,x:(rnd()-.5)*6,z:rnd()*2,t0:rnd()*3,v:rnd()})}}
+function rocks(t,base){ROCKS.forEach(o=>{const k=((t-o.t0)%2.4+2.4)%2.4;if(t<o.t0||t<base){o.r.position.y=-999;return}o.r.position.set(BX+o.x,-4.9*k*k*1.2,Z0-.6-o.z-k*.8);o.r.rotation.set(k*4,k*3,0)})}
 const SH={
+  // vlak najíždí na starý most, vrže, padají prkna
+  l_onbridge(t,d){resetBridge();const u=Math.min(1,t/(d||2.2));const sf=SFH-22+18*(1-Math.pow(1-u,2));placeTrain(-1,sf,t,{v:10});sway(t,4);
+    const lp=pathAt(-1,sf);cam(V(BX+13-u*2,lerp(5,3.2,u),lp.z+lerp(16,9,u)),V(BX,1.6,lp.z-3),52);
+    dropPlank(0,BS0+6,t,.35);dropPlank(1,BS0+13,t,1.1);dropPlank(2,BS0+3,t,1.7);shake=t>1.5?.06:.02;hideTags()},
+  // most to nevydrží: zřítí se a čelo vlaku se převrhne přes hranu
+  m_collapse(t,d){resetBridge();const tc=.3;const sf=SFH-Math.max(0,tc-t)*7;const k=t-tc;
+    if(k>=0){collapseAll(t,tc);hangTrain(sf,droop(k),t);rocks(t,tc)}else{placeTrain(-1,sf,t,{v:6})}
+    sway(t,k<0?6:0);shake=k>0&&k<.9?.35*(1-k/.9):0;flash.style.opacity=k>0&&k<.08?.45:0;vig.style.opacity=Math.min(.7,Math.max(0,k)*.8);
+    const u=inout(Math.min(1,Math.max(0,k)/1.4));cam(V(BX+lerp(30,36,u),lerp(6,-4,u),Z0-lerp(30,34,u)),V(BX-1,lerp(-6,-20,u),Z0-lerp(14,4,u)),lerp(56,60,u));hideTags()},
+  // vlak visí nad propastí – pohled zespodu
+  n_hang(t,d){resetBridge();collapseAll(9,0);TOWERS.forEach(tw=>tw.g.position.y=-999);hangTrain(SFH,Math.PI/2,t+3);rocks(t+3,0);vig.style.opacity=.55;shake=0;
+    const u=inout(t/(d||3.7));cam(V(BX+lerp(24,15,u),lerp(-62,-50,u),Z0-lerp(34,26,u)),V(BX,lerp(-30,-22,u),Z0),lerp(60,56,u));hideTags()},
   // vlak se řítí po hlavní trati, kamera před ním, nízko
   a_rush(t,d){resetBridge();const sf=-140+t*34;placeTrain(-1,sf,t,{v:34});shake=.05;
     cam(V(-7+t*.8,3.2,-sf+6-t*3.2-26),V(0,2.6,-sf+10),52);hideTags();sway(t)},

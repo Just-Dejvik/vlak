@@ -1001,7 +1001,7 @@ const Game=(()=>{
     s.signC=texCanvas(512,80);s.sign=mesh(new THREE.PlaneGeometry(6,.94),new THREE.MeshBasicMaterial({map:s.signC.t,transparent:true}),0,5.45,.6);g.add(s.sign);
     s.deco=mesh(new THREE.PlaneGeometry(WL-.2,1.25),goldDecoMat,0,1.9,1.505);s.deco.visible=false;s.front.add(s.deco);
     s.paris=new THREE.Group();s.paris.visible=false;g.add(s.paris);{const t=mesh(new THREE.PlaneGeometry(WL-.2,1.25),tricolorMat,0,1.9,1.506);s.paris.add(t);const e=makeEiffel();e.position.set(0,4.86,0);s.paris.add(e);s.eiffel=e}
-    s.hero=new THREE.Group();s.hero.visible=false;g.add(s.hero);s.heroMedal=mesh(new THREE.PlaneGeometry(1.1,1.38),medalMat,-WL/2+1.0,1.95,1.51);s.heroMedal.visible=false;s.front.add(s.heroMedal);s.beams=[];
+    s.hero=new THREE.Group();s.hero.visible=false;g.add(s.hero);s.heroMedal=mesh(new THREE.PlaneGeometry(1.0,1.25),medalMat,-WL/2+2.6,1.92,1.515);s.heroMedal.visible=false;s.front.add(s.heroMedal);s.beams=[];
     for(const x of [-WL/2+1.2,WL/2-1.2]){s.hero.add(mesh(cyl(.26,.3,.14,14),roofMat,x,4.84,0));const dome=mesh(cyl(.2,.2,.34,14),beaconBlue,x,5.08,0);s.hero.add(dome);
       const bm=new THREE.Group();bm.position.set(x,5.08,0);s.hero.add(bm);for(const sg of [1,-1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.9,4.5,16,1,true),beamMat);c.rotation.z=sg*Math.PI/2;c.position.x=sg*2.3;bm.add(c)}s.beams.push(bm)}
     s.club=new THREE.Group();s.club.visible=false;g.add(s.club);s.clubFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),clubPanelMat,0,1.9,1.507);s.clubFront.visible=false;s.front.add(s.clubFront);
@@ -1365,7 +1365,7 @@ const Game=(()=>{
     const dt=Math.min(.05,(now-last)/1000);perf((now-last)/1000);last=now;
     if(ovOn){ovFrame(dt);if(active)requestAnimationFrame(frame);return}
     {const on=rescueOn()||(rescueEv()&&rescueEv().done&&RPshow<.999);if(on!==gorgeOn){gorgeOn=on;gorgeDirty=true;gorge.visible=on;if(on)rescueCam=true;if(!on){rescueCam=false;[groundB,ballastB,...railsB].forEach(o=>o.visible=false);[ground,ballast,...rails].forEach(o=>o.scale.x=1);loco.position.set(-.4,0,0);loco.rotation.z=0}}
-     if(on){const e=rescueEv();const hang=Math.max(1,Math.min(5,e.hang||3));XE=wagonX(hang+1)+WL/2+GAP/2;gorge.position.x=XE;RP=e.done?1:Math.min(1,RS.shown/Math.max(1,e.goal));RPshow+=(RP-RPshow)*Math.min(1,dt*1.5);if(!e.done&&RPshow>.97)RPshow=.97;speed=0;tspeed=0}}
+     if(on){const e=rescueEv();const hang=Math.max(1,Math.min(5,e.hang||3));XE=wagonX(hang+1)+WL/2+GAP/2;gorge.position.x=XE;RP=e.done?1:Math.min(1,RS.shown/Math.max(1,e.goal));RPshow+=(RP-RPshow)*Math.min(1,dt*3);if(!e.done&&RPshow>.97)RPshow=.97;speed=0;tspeed=0}}
     speed+=(tspeed-speed)*Math.min(1,dt*.8);if(!reduce)travel+=dt*11*speed;
     if(fly){fly.t+=dt;const u=Math.min(1,fly.t/fly.dur);const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cx=fly.x0+(fly.x1-fly.x0)*e;
       z=Math.max(0,Math.min(1,fly.z0+(fly.z1-fly.z0)*e+fly.bump*Math.sin(Math.PI*u)));tx=cx;tz=z;if(u>=1)fly=null}
@@ -1857,7 +1857,7 @@ function rescueGame(){
     RS.shown=Math.max(RS.shown,RS.total)+1;render()}
   // tahání: každých ~70 px tahu prstem dolů = jeden tah (ruka přes ruku)
   let d0=null;
-  cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);d0={y:e.clientY,acc:0,id:e.pointerId}});
+  cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}d0={y:e.clientY,acc:0,id:e.pointerId}});
   cv.addEventListener("pointermove",e=>{if(!d0||e.pointerId!==d0.id)return;const dy=e.clientY-d0.y;d0.y=e.clientY;if(dy>0){off+=dy;d0.acc+=dy;while(d0.acc>=70){d0.acc-=70;pull()}}});
   const up=e=>{if(d0&&d0.acc>40)pull();d0=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",()=>d0=null);
   root.addEventListener("touchmove",e=>{if(e.target===cv)e.preventDefault()},{passive:false});
