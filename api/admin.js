@@ -12,7 +12,7 @@ async function coalView() {
   const doc = await readCoal(true);
   const ev = currentEvent(doc);
   const stats = ev ? await coalStats(ev.id, 10) : null;
-  return { ev: publicEvent(ev), active: isActive(ev), stats, bonusKm: bonusKm(doc), goldShovels: doc.goldShovels, past: doc.events.length };
+  return { ev: publicEvent(ev), active: isActive(ev), stats, bonusKm: bonusKm(doc), goldShovels: doc.goldShovels, heroes: doc.heroes || [], past: doc.events.length };
 }
 
 const listTickets = (db) => Object.values(db.tickets)
@@ -60,6 +60,22 @@ export default wrap(async (req, res) => {
     return send(res, 200, { coal: await coalView() });
   }
 
+  if (b.action === 'rescue-start') {
+    const goal = Math.round(Number(b.goal)), hang = Math.round(Number(b.hang) || 3);
+    if (!(goal >= 10 && goal <= 50_000_000)) throw new HttpError(400, 'Cíl musí být aspoň 10 tahů.');
+    if (!(hang >= 1 && hang <= 5)) throw new HttpError(400, 'Viset můžou 1 až 5 vagónů.');
+    const db = await readJSON('tickets.json');
+    const peakAt = peakPassengers(db ? db.data : emptyDb());
+    const now = Date.now();
+    await mutateJSON(COAL_FILE, emptyCoal, (doc) => {
+      if (!Array.isArray(doc.events)) doc.events = [];
+      if (isActive(currentEvent(doc), now)) throw new HttpError(409, 'Event už běží. Nejdřív ho ukonči.');
+      doc.events.push({ id: 'r' + now.toString(36), kind: 'rescue', start: now, end: now + 365 * 86400_000, goal, bonus: 0, hang, peakAt, done: false });
+      return { ok: true };
+    });
+    return send(res, 200, { coal: await coalView() });
+  }
+
   if (b.action === 'coal-stop') {
     const now = Date.now();
     await mutateJSON(COAL_FILE, emptyCoal, (doc) => {
@@ -84,7 +100,8 @@ export default wrap(async (req, res) => {
     await mutateJSON(COAL_FILE, emptyCoal, (doc) => {
       const ev = doc.events.find((e) => e.id === ev0.id);
       ev.awarded = winners;
-      doc.goldShovels = [...new Set([...(doc.goldShovels || []), ...winners])];
+      if (ev.kind === 'rescue') doc.heroes = [...new Set([...(doc.heroes || []), ...winners])];
+      else doc.goldShovels = [...new Set([...(doc.goldShovels || []), ...winners])];
       return { ok: true };
     });
     return send(res, 200, { winners, coal: await coalView() });

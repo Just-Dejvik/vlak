@@ -270,6 +270,31 @@ textarea{min-height:90px;resize:vertical}
 @keyframes coalFl{to{transform:scale(1.18) rotate(-6deg)}}
 #coal{position:fixed;inset:0;z-index:300;background:#140f0b;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none;color:#fff;font-family:var(--body)}
 #coal[hidden]{display:none}
+#rescue{position:fixed;inset:0;z-index:300;pointer-events:none;color:#fff;font-family:var(--body)}
+#rescue[hidden]{display:none}
+#rescue .r-top{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 10px) 12px 26px;background:linear-gradient(rgba(18,24,30,.97),rgba(18,24,30,.9) 70%,rgba(18,24,30,0));display:flex;align-items:center;gap:10px;pointer-events:auto}
+#rescue .c-x{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:1.1rem;cursor:pointer}
+#rescue .r-t{flex:1;text-align:center;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.6)}#rescue .r-t b{font:800 1.45rem var(--display);letter-spacing:.03em;text-transform:uppercase}
+#rescue .c-ey{display:block;font:600 .7rem var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#ffd27a}
+#rescue .r-sheet{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(rgba(18,24,30,.0),rgba(18,24,30,.95) 7%,#121820);pointer-events:auto;display:flex;flex-direction:column;padding:16px 12px calc(env(safe-area-inset-bottom) + 10px)}
+#rescue .r-prog{background:rgba(255,255,255,.07);border-radius:16px;padding:10px 14px}
+#rescue .c-row{display:flex;align-items:baseline;gap:6px}#rescue #rTot{font:800 1.9rem/1 var(--display);color:#ffd27a}#rescue #rGoal{font:600 .9rem var(--body);color:#dfe6ec}#rescue .c-pl{margin-left:auto;font:600 .78rem var(--mono);color:#b9c6d1}
+#rescue .c-bar{height:12px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:7px}#rescue .c-bar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#2f8fff,#5fd0ff,#b6f0ff);box-shadow:0 0 14px rgba(80,170,255,.8);transition:width .4s}
+#rescue .c-sub{margin-top:6px;font-size:.82rem;color:#dfe6ec}
+#rescue .r-main{position:relative;flex:1;display:flex;gap:10px;margin-top:10px;min-height:0}
+#rescue #rRope{flex:1 1 0;min-width:0;width:0;height:100%;touch-action:none;cursor:grab;border-radius:16px;background:rgba(255,255,255,.04)}
+#rescue .r-side{width:42%;display:flex;flex-direction:column;gap:8px}
+#rescue .c-me{background:rgba(255,255,255,.07);border-radius:14px;padding:8px 12px}#rescue .c-me span{display:block;font:600 .68rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:#ffd27a}#rescue .c-me b{font:800 2rem/1 var(--display)}
+#rescue .r-top5{margin:0;padding:6px 10px 6px 26px;background:rgba(255,255,255,.05);border-radius:12px;font:600 .76rem/1.5 var(--body)}#rescue .r-top5:empty{display:none}#rescue .r-top5 li span{color:#ffd27a;font-family:var(--mono);margin-left:6px}#rescue .r-top5 li.me{color:#9fe0ff}
+#rescue .c-hint{position:absolute;left:29%;top:38%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;font:700 .85rem var(--body);pointer-events:none;text-shadow:0 2px 6px #000}
+#rescue .r-hand{font-size:2.2rem;animation:rHand 1s ease-in-out infinite}@keyframes rHand{0%{transform:translateY(-20px);opacity:0}30%{opacity:1}100%{transform:translateY(40px);opacity:0}}
+#rescue .c-msg{position:absolute;left:16px;right:16px;bottom:18%;background:rgba(18,24,30,.95);border-radius:22px;padding:22px 20px;text-align:center;pointer-events:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#rescue .c-msg h3{font:800 1.7rem/1.05 var(--display);text-transform:uppercase;margin:0 0 8px;color:#ffd27a}#rescue .c-msg p{margin:0 0 12px;color:#dfe6ec}#rescue .c-msg ol{text-align:left;margin:0 auto 12px;max-width:280px;padding-left:24px;line-height:1.6}
+#rescue .c-pop{position:fixed;z-index:2;font:800 2rem var(--display);color:#9fe0ff;text-shadow:0 0 12px rgba(60,150,255,.9);pointer-events:none;animation:coalPop .85s ease-out forwards}
+.coal-pill.rs{background:linear-gradient(135deg,#1d4f8f,#2f8fff)}
+body.rs-open #coalPill{display:none}
+#boarding:not([hidden]) ~ #coalPill{display:none}
+.coal-pill.rs.on{animation:rsGlow 1.4s ease-in-out infinite}@keyframes rsGlow{50%{box-shadow:0 8px 30px rgba(60,150,255,.6),inset 0 0 0 1px rgba(160,210,255,.8)}}
 #coal canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #coal .c-top{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 10px) 12px 0;display:flex;align-items:center;gap:10px}
 #coal .c-x{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:1.1rem;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}
@@ -477,7 +502,12 @@ function seededAvatar(seed){const r=rng(seed);return{coat:pick(r,AV.coats),hat:p
 function edgeKm(a,b){const e=S.edges.find(e=>(e[0]===a&&e[1]===b)||(e[0]===b&&e[1]===a));return e?e[2]:null}
 function neighbors(id){return S.edges.filter(e=>e[0]===id||e[1]===id).map(e=>e[0]===id?e[1]:e[0])}
 const kmPer=()=>S.kmPerPassenger>0?+S.kmPerPassenger:1;
-const peakN=()=>Math.max(+S.peak||0,S.followers);
+// záchrana vlaku: dokud ho lidi nevytáhnou z propasti, vlak stojí (počet km se drží na stavu při pádu)
+function rescueEv(){const e=S.coal;return e&&e.kind==="rescue"?e:null}
+function rescueOn(){const e=rescueEv();return!!e&&!e.done&&Date.now()>=e.start&&Date.now()<e.end}
+function isHero(nick){return!!nick&&(S.heroes||[]).includes(nick)}
+const RS={total:0,players:0,top:[],shown:0};
+const peakN=()=>{const p=Math.max(+S.peak||0,S.followers);const e=rescueOn()?rescueEv():null;return e&&e.peakAt?Math.min(p,e.peakAt):p};
 function info(){
   const L=S.followers*S.wagonLength/1000;const D=peakN()*kmPer()+bonusKmNow();const legs=[];let cum=0;const nodeKm={};nodeKm[S.route[0]]=0;
   for(let i=1;i<S.route.length;i++){const a=S.route[i-1],b=S.route[i];const km=edgeKm(a,b)||0;legs.push({from:a,to:b,start:cum,km});cum+=km;nodeKm[b]=cum}
@@ -662,6 +692,13 @@ const Game=(()=>{
     g.strokeStyle="rgba(0,0,0,.35)";g.lineWidth=2;for(let i=0;i<10;i++){const x=i*w/10;g.beginPath();g.moveTo(x,h*.35);g.lineTo(x+w/20,h*.65);g.stroke();g.beginPath();g.moveTo(x,h*.35);g.lineTo(x,h*.06);g.stroke()}});
   const ballMat=new THREE.MeshStandardMaterial({map:ballTex,roughness:.45});
   function makeBall(r){const b=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),ballMat);b.castShadow=true;return b}
+  /* Hrdina záchrany (top 5 tahačů): zlatá medaile na boku + dva modré záchranářské majáky na střeše */
+  const medalMat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(256,320,(g,w,h)=>{
+    g.fillStyle="#c0302a";g.beginPath();g.moveTo(70,0);g.lineTo(186,0);g.lineTo(160,130);g.lineTo(96,130);g.closePath();g.fill();g.fillStyle="#2f6f9f";g.fillRect(112,0,32,130);
+    const gr=g.createRadialGradient(118,190,10,128,200,100);gr.addColorStop(0,"#fff3b0");gr.addColorStop(.5,"#e9b63e");gr.addColorStop(1,"#9a6a18");g.fillStyle=gr;g.beginPath();g.arc(128,205,96,0,7);g.fill();
+    g.strokeStyle="#7a520f";g.lineWidth=6;g.beginPath();g.arc(128,205,80,0,7);g.stroke();g.fillStyle="#7a520f";g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?22:50;g.lineTo(128+Math.cos(a)*r,198+Math.sin(a)*r)}g.closePath();g.fill();
+    g.fillStyle="#5a3a08";g.font="900 30px 'Big Shoulders Display','Arial Black',sans-serif";g.textAlign="center";g.fillText("HRDINA",128,272)})});
+  const beaconBlue=new THREE.MeshBasicMaterial({color:0x3aa0ff}),beamMat=new THREE.MeshBasicMaterial({color:0x5ab4ff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   /* Klub vagón: černý lak, neonové pruhy, nápis CLUB */
   const clubBodyMat=paint(0x121218,{roughness:.22,metalness:.5}),clubUpMat=paint(0x2a1640,{roughness:.3,metalness:.3});
   const neonPink=new THREE.MeshBasicMaterial({color:0xff3fb4}),neonCyan=new THREE.MeshBasicMaterial({color:0x3ff2ff});
@@ -731,6 +768,41 @@ const Game=(()=>{
   const ballast=mesh(new THREE.PlaneGeometry(1400,5),M(0xa89d88),0,.02,0);ballast.rotation.x=-Math.PI/2;ballast.receiveShadow=true;scene.add(ballast);
   const railMat=new THREE.MeshStandardMaterial({color:0x9097a2,roughness:.3,metalness:.7});
   const rails=[mesh(box(1400,.16,.12),railMat,0,.26,-.75),mesh(box(1400,.16,.12),railMat,0,.26,.75)];rails.forEach(r=>scene.add(r));
+  /* ---------- PROPAST pro záchranu vlaku ---------- */
+  const GW=70,GD=86;let XE=0,gorgeOn=false,gorgeDirty=true,rescueCam=false,RP=0,RPshow=0;
+  const gorge=new THREE.Group();gorge.visible=false;scene.add(gorge);
+  const rockTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle="#6b6258";g.fillRect(0,0,w,h);
+    for(let i=0;i<900;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*28,v=Math.random();g.fillStyle=v<.5?`rgba(${120+v*60|0},${108+v*50|0},${92+v*40|0},.35)`:`rgba(${40+v*30|0},${36+v*25|0},${32+v*20|0},.28)`;
+      g.beginPath();g.moveTo(x,y);for(let k=1;k<6;k++){const a=k/6*Math.PI*2;g.lineTo(x+Math.cos(a)*r*(.6+Math.random()*.6),y+Math.sin(a)*r*(.5+Math.random()*.5))}g.closePath();g.fill()}
+    g.strokeStyle="rgba(25,20,16,.55)";g.lineWidth=2;for(let i=0;i<70;i++){let x=Math.random()*w,y=Math.random()*h;g.beginPath();g.moveTo(x,y);for(let k=0;k<6;k++){x+=(Math.random()-.5)*40;y+=10+Math.random()*30;g.lineTo(x,y)}g.stroke()}
+    for(let y=0;y<h;y+=40+Math.random()*50){g.fillStyle="rgba(30,24,18,.25)";g.fillRect(0,y,w,3+Math.random()*4)}});
+  rockTex.wrapS=rockTex.wrapT=THREE.RepeatWrapping;rockTex.repeat.set(16,3);
+  const rockM=new THREE.MeshStandardMaterial({map:rockTex,roughness:.95,flatShading:true});
+  const wallG=new THREE.BoxGeometry(6,GD,520);
+  const wallA=mesh(wallG,rockM,-3,-GD/2,0,false),wallB=mesh(wallG,rockM,GW+3,-GD/2,0,false);gorge.add(wallA,wallB);
+  for(let i=0;i<40;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1+Math.random()*2.2,0),rockM);const side=i%2;r.position.set(side?GW-1-Math.random()*2:.6+Math.random()*1.5,-GD+3+Math.random()*(i<20?10:GD-14),-160+Math.random()*320);r.rotation.set(Math.random()*3,Math.random()*3,0);gorge.add(r)}
+  for(let i=0;i<14;i++){const yy=-6-Math.random()*(GD-14),zz=-120+Math.random()*240,ln=20+Math.random()*60;const l=mesh(box(1.4+Math.random()*1.6,1.2+Math.random()*2.5,ln),rockM,i%2?GW-.5:.5,yy,zz,false);gorge.add(l)}
+  const riverM=new THREE.MeshStandardMaterial({color:0x2f7fa8,roughness:.25,metalness:.2,transparent:true,opacity:.92});
+  const river=mesh(new THREE.PlaneGeometry(GW,520),riverM,GW/2,-GD+3,0,false);river.rotation.x=-Math.PI/2;gorge.add(river);
+  const mistM=new THREE.MeshBasicMaterial({color:0xdfeef5,transparent:true,opacity:.12,depthWrite:false});
+  for(let i=0;i<3;i++){const m=mesh(new THREE.PlaneGeometry(GW,520),mistM,GW/2,-GD+12+i*9,0,false);m.rotation.x=-Math.PI/2;gorge.add(m)}
+  // zbytky mostu: na blízké straně ohnuté koleje, na vzdálené straně trčící trámy
+  const woodG=M(0x6b4a2c);
+  for(const zz of [-.75,.75]){const r1=mesh(box(5,.16,.12),railMat,2.2,-.6,zz,false);r1.rotation.z=-.35;gorge.add(r1);const r2=mesh(box(4,.16,.12),railMat,5.6,-3.4,zz+(zz>0?.3:-.3),false);r2.rotation.z=-1.1;gorge.add(r2)}
+  for(let i=0;i<5;i++){const pl=mesh(box(.32,.14,2.4),woodG,1+i*.9,-.3-i*.5,0,false);pl.rotation.z=-.2-i*.15;gorge.add(pl)}
+  for(let i=0;i<4;i++){const b=mesh(box(.5,10+i*4,.5),woodG,GW-2-i*1.2,-6-i*2,-1.4+(i%2)*2.8,false);b.rotation.z=.15*(i%2?1:-1);gorge.add(b)}
+  for(let i=0;i<6;i++){const pl=mesh(box(.32,.14,2.4),woodG,GW-1-i*1.1,.05-(i>3?(i-3)*.6:0),0,false);pl.rotation.z=i>3?.4:0;gorge.add(pl)}
+  // jeřáb a naviják na kraji propasti, lana
+  const crane=new THREE.Group();gorge.add(crane);const yel=paint(0xf2b705,{roughness:.45,metalness:.3}),dk=paint(0x2b2f36,{roughness:.6});
+  crane.add(mesh(box(7,1.6,4),yel,-9,.8,-7));crane.add(mesh(box(2.6,2.2,2.6),dk,-11,2.6,-7));
+  for(const zz of [-8.6,-5.4])for(const xx of [-11.5,-6.5]){const w=mesh(cyl(.7,.7,.6,16),dk,xx,.7,zz);w.rotation.x=Math.PI/2;crane.add(w)}
+  const boom=new THREE.Group();boom.position.set(-8,2.2,-7);crane.add(boom);const bl=18;{const b=mesh(box(bl,.7,.7),yel,bl/2,0,0);boom.add(b);for(let i=0;i<9;i++){const d=mesh(box(.12,.12,.9),dk,1+i*2,.4,0);boom.add(d)}}boom.rotation.z=.62;
+  const winch=mesh(cyl(.8,.8,2.4,18),dk,-4,1.1,0);winch.rotation.x=Math.PI/2;gorge.add(winch);
+  const ropeM=paint(0xc8a060,{roughness:.8}),ropeG=new THREE.CylinderGeometry(.09,.09,1,8);
+  const ropes=[new THREE.Mesh(ropeG,ropeM),new THREE.Mesh(ropeG,ropeM),new THREE.Mesh(ropeG,ropeM)];ropes.forEach(r=>gorge.add(r));
+  const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_up=new THREE.Vector3(0,1,0);
+  function ropeTo(r,a,b){_a.subVectors(b,a);const L=_a.length();r.position.copy(a).addScaledVector(_a,.5);r.scale.set(1,L,1);r.quaternion.setFromUnitVectors(_up,_a.normalize())}
+  const groundB=ground.clone(),ballastB=ballast.clone(),railsB=rails.map(r=>r.clone());[groundB,ballastB,...railsB].forEach(o=>{o.visible=false;scene.add(o)});
   const SL=260,SLSP=1.4;const sleepers=new THREE.InstancedMesh(box(.32,.14,2.4),M(0x6e4c30),SL);sleepers.receiveShadow=true;scene.add(sleepers);
   const TR=150;const trees=new THREE.InstancedMesh(cone(1.6,6,7),M(0x2f6e3c),TR);scene.add(trees);
   const treeData=Array.from({length:TR},(_,i)=>{const r=rng(i*97+5);return{o:r()*600,z:-(8+r()*70),s:.6+r()*1.3}});
@@ -929,6 +1001,9 @@ const Game=(()=>{
     s.signC=texCanvas(512,80);s.sign=mesh(new THREE.PlaneGeometry(6,.94),new THREE.MeshBasicMaterial({map:s.signC.t,transparent:true}),0,5.45,.6);g.add(s.sign);
     s.deco=mesh(new THREE.PlaneGeometry(WL-.2,1.25),goldDecoMat,0,1.9,1.505);s.deco.visible=false;s.front.add(s.deco);
     s.paris=new THREE.Group();s.paris.visible=false;g.add(s.paris);{const t=mesh(new THREE.PlaneGeometry(WL-.2,1.25),tricolorMat,0,1.9,1.506);s.paris.add(t);const e=makeEiffel();e.position.set(0,4.86,0);s.paris.add(e);s.eiffel=e}
+    s.hero=new THREE.Group();s.hero.visible=false;g.add(s.hero);s.heroMedal=mesh(new THREE.PlaneGeometry(1.1,1.38),medalMat,-WL/2+1.0,1.95,1.51);s.heroMedal.visible=false;s.front.add(s.heroMedal);s.beams=[];
+    for(const x of [-WL/2+1.2,WL/2-1.2]){s.hero.add(mesh(cyl(.26,.3,.14,14),roofMat,x,4.84,0));const dome=mesh(cyl(.2,.2,.34,14),beaconBlue,x,5.08,0);s.hero.add(dome);
+      const bm=new THREE.Group();bm.position.set(x,5.08,0);s.hero.add(bm);for(const sg of [1,-1]){const c=new THREE.Mesh(new THREE.ConeGeometry(.9,4.5,16,1,true),beamMat);c.rotation.z=sg*Math.PI/2;c.position.x=sg*2.3;bm.add(c)}s.beams.push(bm)}
     s.club=new THREE.Group();s.club.visible=false;g.add(s.club);s.clubFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),clubPanelMat,0,1.9,1.507);s.clubFront.visible=false;s.front.add(s.clubFront);
     s.clubNeon=new THREE.Group();s.clubNeon.visible=false;s.front.add(s.clubNeon);for(const [y,m] of [[4.16,neonPink],[2.55,neonCyan],[1.2,neonPink]]){s.clubNeon.add(mesh(box(WL+.05,.07,.07),m,0,y,1.56))}for(const x of [-WL/2+.05,WL/2-.05])s.clubNeon.add(mesh(box(.07,2.9,.07),neonCyan,x,2.68,1.56));
     s.barca=new THREE.Group();s.barca.visible=false;g.add(s.barca);{s.barcaFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,1.507);s.barcaFront.visible=false;s.front.add(s.barcaFront);const bk=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,-1.507);bk.rotation.y=Math.PI;s.barca.add(bk);const e=makeBarcaTop();e.position.set(0,4.86,0);s.barca.add(e);s.barcaTop=e}
@@ -946,7 +1021,7 @@ const Game=(()=>{
     s.n=n;s.g.visible=true;s.g.position.x=wagonX(n);
     const sp=specialsMap().get(n);const r=rng(n*2654435761);
     const gold=isGold(n);s.gold=gold;const bm0=sp?specialMat:bodyMats[Math.floor(r()*bodyMats.length)];const bm=gold?goldMat:bm0;s.baseMat=bm0;
-    const bc=!gold&&hasExtra(n,"barca"),cl=!gold&&!bc&&hasExtra(n,"club");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=bc?barcaBodyMat:cl?clubBodyMat:bm;const up=gold?goldMat:bc?barcaRoofMat:cl?clubUpMat:creamMat;s.club.visible=s.clubFront.visible=s.clubNeon.visible=cl;for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&!cl&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:bc?barcaRoofMat:cl?clubBodyMat:roofMat;s.sparks.visible=gold;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
+    const bc=!gold&&hasExtra(n,"barca"),cl=!gold&&!bc&&hasExtra(n,"club");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=bc?barcaBodyMat:cl?clubBodyMat:bm;const up=gold?goldMat:bc?barcaRoofMat:cl?clubUpMat:creamMat;s.club.visible=s.clubFront.visible=s.clubNeon.visible=cl;{let hn=null;try{hn=occupant(n).nick}catch{}const hh=isHero(hn);s.hero.visible=s.heroMedal.visible=hh}for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&!cl&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:bc?barcaRoofMat:cl?clubBodyMat:roofMat;s.sparks.visible=gold;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
     for(const w of s.wins){w.material=r()<.86?winMats[Math.floor(r()*winMats.length)]:darkWinMat}
     drawPlate(s,n,!!sp||gold||pw||bc||cl);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
   }
@@ -1224,14 +1299,14 @@ const Game=(()=>{
     return{p:cp.map((v,i)=>v+(fp[i]-v)*e),l:cl.map((v,i)=>v+(fl[i]-v)*e)};
   }
   function nearestWagon(x){if(x>-(GAP+WL*.3))return 0;return Math.max(1,Math.min(N,Math.round((-x-WL/2-GAP)/STEP)+1))}
-  function flyTo(n,zEnd=0){if(zEnd<.5)hideHint();n=Math.max(0,Math.min(N,n));const x1=wagonX(n);
+  function flyTo(n,zEnd=0){rescueCam=false;if(zEnd<.5)hideHint();n=Math.max(0,Math.min(N,n));const x1=wagonX(n);
     if(reduce){cx=tx=x1;z=tz=zEnd;fly=null;return}
     const dist=Math.abs(x1-cx);fly={x0:cx,x1,z0:z,z1:zEnd,t:0,dur:Math.min(3.4,.9+Math.log10(1+dist)*.75),bump:Math.min(.9,dist/90)}}
   function zoomTo(v){fly=null;tz=Math.max(0,Math.min(1,v));if(reduce)z=tz;if(tz<.5)tx=wagonX(Math.max(1,nearestWagon(tx)))}
 
   /* ---------- INPUT ---------- */
   const ptrs=new Map();let pinch0=0,z0=0,moved=0,lastT=0;
-  canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ovOn){moved=0;ovIdle=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=ovTDist}return}fly=null;vx=0;moved=0;lastT=performance.now();canvas.classList.add("drag");
+  canvas.addEventListener("pointerdown",e=>{rescueCam=false;canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ovOn){moved=0;ovIdle=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=ovTDist}return}fly=null;vx=0;moved=0;lastT=performance.now();canvas.classList.add("drag");
     if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0=Math.hypot(a.x-b.x,a.y-b.y);z0=tz}hideHint()});
   canvas.addEventListener("pointermove",e=>{if(!ptrs.has(e.pointerId))return;const p=ptrs.get(e.pointerId);const dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);
     if(ovOn){ovIdle=0;if(ptrs.size===2){const [a,b]=[...ptrs.values()];ovTDist=Math.max(60,Math.min(ovR*4,z0*pinch0/Math.max(20,Math.hypot(a.x-b.x,a.y-b.y))));return}ovYaw+=dx*.006;ovTPitch=Math.max(.12,Math.min(1.5,ovTPitch+dy*.004));return}
@@ -1261,12 +1336,12 @@ const Game=(()=>{
     let i=0;
     const set=(x,y,html,cls)=>{vt.set(x,y,.2).project(camera);if(vt.z>1)return;const px=(vt.x*.5+.5)*W,py=(-vt.y*.5+.5)*H;if(px<-120||px>W+120||py<-60||py>H+60)return;
       const L=lbl(i++);if(L.txt!==html){L.d.innerHTML=html;L.txt=html}if(L.cls!==cls){L.d.className=cls;L.cls=cls}L.d.style.transform=`translate(${px.toFixed(1)}px,${py.toFixed(1)}px) translate(-50%,-100%)`;L.d.hidden=false};
-    if(DRIVER&&loco.visible&&(focusN===0||z>.3)){const big=focusN===0&&z<.4;set(loco.position.x+3.6,big?5.5:5.6,big?`<small>strojvedoucí</small>${DRIVER.nick?"@"+esc(DRIVER.nick):"tajemný cestující"}`:`🚂 ${DRIVER.nick?"@"+esc(DRIVER.nick):"strojvedoucí"}`,big?"lbl big drv":"lbl drv")}
+    if(DRIVER&&loco.visible&&!gorgeOn&&(focusN===0||z>.3)){const big=focusN===0&&z<.4;set(loco.position.x+3.6,big?5.5:5.6,big?`<small>strojvedoucí</small>${DRIVER.nick?"@"+esc(DRIVER.nick):"tajemný cestující"}`:`🚂 ${DRIVER.nick?"@"+esc(DRIVER.nick):"strojvedoucí"}`,big?"lbl big drv":"lbl drv")}
     if(focusN>0&&z<.4){const occ=occupant(focusN);const x=wagonX(focusN)-.1;
       if(occ.nick)set(x,3.6,`<small>${occ.me?"Tohle jsi ty · ":""}vagón № ${fmt(focusN)}</small>${isSupporter(occ.nick)?"⭐ ":""}@${esc(occ.nick)}${isSupporter(occ.nick)?"<small>podporovatel vlaku 💛</small>":""}${occ.me&&expiringSoon(myTicket)?"<small>⚠️ nenašli jsme tvůj follow</small>":(occ.me&&!occ.public?"<small>nick vidíš jen ty</small>":"")}`,"lbl big"+(occ.me?" me":""));
       else set(x,3.6,`<small>vagón № ${fmt(focusN)}</small>${!ONLINE||HIDDEN.has(focusN)?"cestující se skrytým nickem":(RECOVERING?"čeká na návrat cestujícího":"volný vagón")}`,"lbl big anon");
     }else if(z>.3){const nm=publicNicks();
-      for(const s of slots){if(!s.g.visible||s.n<1)continue;const n=nm.get(s.n);if(!n)continue;const me=myTicket&&+myTicket.wagon===s.n;set(s.g.position.x,s.sign.visible?6.4:5.4,(me?"Ty · ":"")+"@"+esc(n),"lbl"+(me?" me":""))}}
+      for(const s of slots){if(!s.g.visible||s.n<1)continue;if(gorgeOn&&s.n<=((rescueEv()||{}).hang||3))continue;const n=nm.get(s.n);if(!n)continue;const me=myTicket&&+myTicket.wagon===s.n;set(s.g.position.x,s.sign.visible?6.4:5.4,(me?"Ty · ":"")+"@"+esc(n),"lbl"+(me?" me":""))}}
     for(let j=i;j<lblPool.length;j++)lblPool[j].d.hidden=true;
   }
 
@@ -1289,6 +1364,8 @@ const Game=(()=>{
     const cap=covered?15:QS[Q].cap;if(cap&&now-last<1000/cap-4){if(active)requestAnimationFrame(frame);return}
     const dt=Math.min(.05,(now-last)/1000);perf((now-last)/1000);last=now;
     if(ovOn){ovFrame(dt);if(active)requestAnimationFrame(frame);return}
+    {const on=rescueOn()||(rescueEv()&&rescueEv().done&&RPshow<.999);if(on!==gorgeOn){gorgeOn=on;gorgeDirty=true;gorge.visible=on;if(on)rescueCam=true;if(!on){rescueCam=false;[groundB,ballastB,...railsB].forEach(o=>o.visible=false);[ground,ballast,...rails].forEach(o=>o.scale.x=1);loco.position.set(-.4,0,0);loco.rotation.z=0}}
+     if(on){const e=rescueEv();const hang=Math.max(1,Math.min(5,e.hang||3));XE=wagonX(hang+1)+WL/2+GAP/2;gorge.position.x=XE;RP=e.done?1:Math.min(1,RS.shown/Math.max(1,e.goal));RPshow+=(RP-RPshow)*Math.min(1,dt*1.5);if(!e.done&&RPshow>.97)RPshow=.97;speed=0;tspeed=0}}
     speed+=(tspeed-speed)*Math.min(1,dt*.8);if(!reduce)travel+=dt*11*speed;
     if(fly){fly.t+=dt;const u=Math.min(1,fly.t/fly.dur);const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cx=fly.x0+(fly.x1-fly.x0)*e;
       z=Math.max(0,Math.min(1,fly.z0+(fly.z1-fly.z0)*e+fly.bump*Math.sin(Math.PI*u)));tx=cx;tz=z;if(u>=1)fly=null}
@@ -1309,6 +1386,10 @@ const Game=(()=>{
       lastFocus=focusN;onFocus.forEach(f=>f(focusN,center))}
     const pose=camPose(cx,z);camera.position.set(...pose.p);camera.lookAt(...pose.l);
     const bx=Math.round(cx/50)*50;ground.position.x=bx;ballast.position.x=bx;rails[0].position.x=bx;rails[1].position.x=bx;
+    if(gorgeOn){const L0=bx-700,R0=bx+700,xa=XE,xb=XE+GW;const pairs=[[ground,groundB],[ballast,ballastB],[rails[0],railsB[0]],[rails[1],railsB[1]]];
+      for(const [A,B2] of pairs){if(xa>L0){A.visible=true;A.scale.x=Math.max(.001,(Math.min(xa,R0)-L0)/1400);A.position.x=(L0+Math.min(xa,R0))/2}else A.visible=false;
+        if(xb<R0){B2.visible=true;B2.scale.x=Math.max(.001,(R0-Math.max(xb,L0))/1400);B2.position.x=(R0+Math.max(xb,L0))/2}else B2.visible=false}}
+    else{ground.visible=ballast.visible=rails[0].visible=rails[1].visible=true}
     sky.position.x=cx;hillsMid.position.x=cx*.7+wrap(-travel*.3,600,0);
     if(lmKey){const P=pose.p,Lk=pose.l,at=zz=>P[0]+(Lk[0]-P[0])*(P[2]-zz)/Math.max(.1,P[2]-Lk[2]);lmFar.position.set(at(-92)+wrap(-.12*cx-14,520,0),0,-92);lmNear.position.set(at(-34)+wrap(-.4*cx+16,300,0),0,-34);lmT+=dt;if(lmFar.userData.spin)lmFar.userData.spin(lmT)}
     const scDirty=travel!==scLast.t||Math.abs(cx-scLast.x)>1e-4||scLast.f<2;scLast.t=travel;scLast.x=cx;scLast.f++;if(scDirty){
@@ -1321,13 +1402,26 @@ const Game=(()=>{
     for(let i=0;i<HO;i++){const h=houseData[i];const hx=wrap(h.o-travel,800,cx);dummy.rotation.set(0,h.ry,0);dummy.scale.set(h.s,h.s,h.s);dummy.position.set(hx,1.2*h.s,h.z);dummy.updateMatrix();houses.setMatrixAt(i,dummy.matrix);
       dummy.rotation.set(0,h.ry+Math.PI/4,0);dummy.position.set(hx,(2.4+.85)*h.s,h.z);dummy.updateMatrix();roofs.setMatrixAt(i,dummy.matrix)}houses.instanceMatrix.needsUpdate=true;roofs.instanceMatrix.needsUpdate=true;dummy.rotation.set(0,0,0);
     dummy.scale.set(1,1,1);for(let i=0;i<PO;i++){dummy.position.set(wrap(i*34-travel,PO*34,cx),3.5,-4.2);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix)}poles.instanceMatrix.needsUpdate=true;}
+    if(gorgeOn&&(scDirty||gorgeDirty)){const hideIn=(im,n)=>{const m=new THREE.Matrix4();for(let i=0;i<n;i++){im.getMatrixAt(i,m);const x=m.elements[12];if(x>XE-3&&x<XE+GW+3){m.makeScale(0,0,0);im.setMatrixAt(i,m)}}im.instanceMatrix.needsUpdate=true};
+      hideIn(sleepers,SL);hideIn(trees,TR);hideIn(bushes,BU);hideIn(fields,FI);hideIn(houses,HO);hideIn(roofs,HO);hideIn(poles,PO);gorgeDirty=false}
+    if(gorgeOn){// visící lokomotiva a první vagóny: otáčí se kolem hrany propasti, tahem se zvedají
+      const e=rescueEv(),hang=Math.max(1,Math.min(5,e.hang||3)),u=RPshow,k=u*u*(3-2*u);const a=-(Math.PI/2)*(1-k)+Math.sin(now/900)*.012*(1-k);const ca=Math.cos(a),sa=Math.sin(a);
+      const place=(o,x0)=>{const rel=x0-XE;o.position.x=XE+rel*ca;o.position.y=rel*sa;o.rotation.z=a};
+      place(loco,-.4);for(const s of slots){if(!s.g.visible)continue;if(s.n>=1&&s.n<=hang)place(s.g,wagonX(s.n));else{s.g.position.y=0;s.g.rotation.z=0}}
+      const sh=slots[hang%POOL];const tip=new THREE.Vector3(),hook=new THREE.Vector3();boom.updateMatrixWorld();tip.set(bl,0,0).applyMatrix4(boom.matrixWorld);
+      const rel=wagonX(hang)+WL/2-XE-1;hook.set(XE+rel*ca-4.6*sa,rel*sa+4.6*ca,-.2);ropeTo(ropes[0],tip,hook);
+      const rl=-.4+15.4-XE;const lk=new THREE.Vector3(XE+rl*ca,rl*sa,.9);ropeTo(ropes[1],new THREE.Vector3(XE-4,1.1,.9),lk);ropeTo(ropes[2],new THREE.Vector3(XE-4,1.1,-.9),new THREE.Vector3(lk.x,lk.y,-.9));
+      for(const r of ropes)r.position.sub(gorge.position);
+      if(rescueCam){const t2=now/1000,op=RO&&RO.isOpen();camera.position.set(XE+58+Math.sin(t2*.2)*4,-16,52);camera.lookAt(XE+4,op?-46:-30,-6)}}
+    else if(loco.position.y!==0){loco.position.set(-.4,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.y=0;s.g.rotation.z=0}}
+    for(const s of slots)if(s.hero.visible){const r=now/260;s.beams.forEach((b,i)=>b.rotation.y=r+i*1.4)}
     if(!reduce)for(const c of clouds){c.sp.position.x+=c.v*dt;if(c.sp.position.x>520)c.sp.position.x-=1040}
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
     const near=Math.abs(cx)<170;loco.visible=near;
     if(near){for(const w of locoWheels)w.m.rotation.z=-travel/w.r;const a=-travel/1.05;const px=9.8+Math.cos(a)*.5,py=1.1+Math.sin(a)*.5;rod.position.set(px,py,1.5);const dy=1.55-py,cxh=px+Math.sqrt(9-dy*dy);mainRod.position.set((px+cxh)/2,(py+1.55)/2,1.6);mainRod.rotation.z=Math.atan2(dy,cxh-px);cross.position.x=cxh;pRod.position.x=cxh+.7}
     {const mv=Math.abs(travel-(steamC.lt??travel));steamC.lt=travel;for(const p of steamC){if(!near||reduce||mv<.002){p.s.visible=false;continue}p.s.visible=true;p.age+=dt;if(p.age>p.life)p.age-=p.life;const u=p.age/p.life,side=(p.s.id%2)?1:-1;
       p.s.position.set(loco.position.x+14.6-u*3.2,.75+u*.9,side*(1.75+u*1.4));const sc=.7+u*2.4;p.s.scale.set(sc,sc*.8,1);p.s.material.opacity=.5*(1-u)*Math.min(1,u*6)}}
-    for(const p of smoke){if(!near||reduce){p.s.visible=false;continue}p.s.visible=true;p.age+=dt;if(p.age>p.life)p.age-=p.life;const u=p.age/p.life;p.s.position.set(13.2-u*18,6+u*5+Math.sin(u*6+p.life)*.4,(u*2-.5)*.6);const sc=1.2+u*5;p.s.scale.set(sc,sc,1);p.s.material.opacity=.55*(1-u)*Math.min(1,u*8)}
+    for(const p of smoke){if(!near||reduce||gorgeOn){p.s.visible=false;continue}p.s.visible=true;p.age+=dt;if(p.age>p.life)p.age-=p.life;const u=p.age/p.life;p.s.position.set(13.2-u*18,6+u*5+Math.sin(u*6+p.life)*.4,(u*2-.5)*.6);const sc=1.2+u*5;p.s.scale.set(sc,sc,1);p.s.material.opacity=.55*(1-u)*Math.min(1,u*8)}
     if(driverAv&&loco.visible&&!reduce){driverAv.t+=dt;driverAv.armR.rotation.set(0,0,-2.6+Math.sin(driverAv.t*5)*.35);driverAv.head.rotation.y=Math.sin(driverAv.t*.8)*.25}
     if(av&&interior.visible){av.t+=dt;if(av.waves&&!reduce){const w=Math.sin(av.t*7)*.35;av.armR.rotation.set(0,0,-2.6+w)}av.head.rotation.y=reduce?0:Math.sin(av.t*.9)*.18}
     if(pet&&pet.tail&&!reduce)pet.tail.rotation.x=Math.sin(now/260)*.5;
@@ -1346,10 +1440,11 @@ const Game=(()=>{
   function setActive(v){if(v&&!active){active=true;last=performance.now();requestAnimationFrame(frame)}else if(!v)active=false}
   document.addEventListener("visibilitychange",()=>setActive(!document.hidden&&!$("#game").hidden));
   requestAnimationFrame(frame);
-  return{ok:true,pause(v){setActive(!v&&!document.hidden)},jump(n,zv){fly=null;vx=0;cx=tx=wagonX(Math.max(0,Math.min(N,n)));if(zv!=null)z=tz=zv},
+  return{ok:true,pause(v){setActive(!v&&!document.hidden)},jump(n,zv){fly=null;vx=0;rescueCam=false;cx=tx=wagonX(Math.max(0,Math.min(N,n)));if(zv!=null)z=tz=zv},
     setN(n){n=Math.max(1,n);if(n===N)return;N=n;if(ovOn)ovBuild();else ovN=-1;for(const s of slots)s.n=-1;lastCenter=null;lastFocus=-2;tx=clampX(tx)},
     flyTo,zoomTo,setActive,
     setOverview,ovLook,overview:()=>ovOn,onOverview(f){ovCbs.push(f)},refreshOverview(){if(ovOn){ovBuild();ovLandmark()}else ovN=-1},
+    rescueView(v){rescueCam=!!v;if(v&&rescueEv()){const h=(rescueEv().hang||3);tx=cx=clampX(wagonX(h+2));tz=z=.9}},
     setStop(on,id,name){tspeed=on?0:1;if(reduce)speed=tspeed;setLandmark(on?id:null,name)},
     setShift(v){tshift=v},
     setDriver(d){const key=d?JSON.stringify(d.avatar||{})+(d.nick||""):"";if(key===driverKey)return;driverKey=key;driverSlot.clear();driverAv=null;cabLight.intensity=0;
@@ -1710,12 +1805,13 @@ function renderMap(){
 /* ================= UHELNÝ EVENT ================= */
 // Cestující švihem prstu nahoru házejí lopatou uhlí do kotle. Hody se posílají po dávkách,
 // server hlídá rozumnou rychlost. Společný cíl = bonusové km, top topiči = zlatá lopata.
-const coalEv=()=>S.coal||null;
+const coalEv=()=>S.coal&&S.coal.kind!=="rescue"?S.coal:null;
 const coalActive=(ev=coalEv())=>!!ev&&Date.now()>=ev.start&&Date.now()<ev.end;
 const coalRecent=(ev=coalEv())=>!!ev&&Date.now()<ev.end+36*3600e3;
 const hasGoldShovel=nick=>!!nick&&(S.goldShovels||[]).includes(nick);
 function hms(ms){const s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+":"+String(m).padStart(2,"0"):m)+":"+String(x).padStart(2,"0")}
 function renderCoalPill(){
+  if(rescueEv())return renderRescuePill();
   let el=$("#coalPill");const ev=coalEv();
   if(!ONLINE||!ev||!coalRecent(ev)||$("#game").hidden){if(el)el.hidden=true;return}
   if(!el){el=document.createElement("button");el.id="coalPill";el.type="button";el.className="coal-pill";el.onclick=()=>openCoal();$("#game").appendChild(el)}
@@ -1723,9 +1819,82 @@ function renderCoalPill(){
   const html=act?`<span class="fl">🔥</span><b>Házej uhlí!</b><span class="tm">${hms(ev.end-Date.now())}</span>`:`<span class="fl">🏆</span><b>${ev.done?"Cíl splněn!":"Uhelný event"}</b><span class="tm">výsledky</span>`;
   if(el.innerHTML!==html)el.innerHTML=html;el.classList.toggle("on",act);
 }
+function renderRescuePill(){
+  let el=$("#coalPill");const ev=rescueEv();const recent=ev&&(!ev.done||Date.now()<(ev.doneAt||0)+36*3600e3)&&Date.now()>=ev.start&&Date.now()<ev.end+1;
+  if(!ONLINE||!ev||!recent||$("#game").hidden){if(el)el.hidden=true;return}
+  if(!el){el=document.createElement("button");el.id="coalPill";el.type="button";el.className="coal-pill";$("#game").appendChild(el)}
+  el.onclick=()=>openRescue();el.hidden=false;const act=rescueOn();const pc=Math.min(100,Math.floor(RS.shown/Math.max(1,ev.goal)*100));
+  const html=act?`<span class="fl">🪢</span><b>Vytáhni vlak!</b><span class="tm">${pc} %</span>`:`<span class="fl">🎉</span><b>Vlak zachráněn!</b><span class="tm">výsledky</span>`;
+  if(el.innerHTML!==html)el.innerHTML=html;el.classList.toggle("on",act);el.classList.add("rs");
+}
+// průběh záchrany se načítá i se zavřeným panelem, aby se vlak živě zvedal
+let rsLast=0;setInterval(async()=>{const ev=rescueEv();if(!ONLINE||!ev||document.hidden)return;if(ev.done&&RS.shown>=ev.goal)return;if(Date.now()-rsLast<(RO&&RO.isOpen()?2500:6000))return;rsLast=Date.now();
+  try{const me=myTicket&&myTicket.nick?"?me="+encodeURIComponent(myTicket.nick):"";const r=await api("/api/coal"+me);if(r.ev&&r.ev.kind==="rescue"){S.coal=Object.assign(S.coal||{},r.ev);RS.total=Math.max(RS.total,r.total);RS.players=r.players;RS.top=r.top||[];if(typeof r.mine==="number")RS.mineSrv=Math.max(RS.mineSrv||0,r.mine);RS.shown=Math.max(RS.shown,RS.total);if(RO&&RO.isOpen())RO.render()}}catch(e){}},1000);
 setInterval(()=>{renderCoalPill();if(CO&&CO.isOpen())CO.tick()},1000);
 let CO=null;
 function openCoal(){if(!CO)CO=coalGame();CO.open()}
+let RO=null;
+function openRescue(){if(!RO)RO=rescueGame();RO.open()}
+function rescueGame(){
+  const root=document.createElement("div");root.id="rescue";root.hidden=true;
+  root.innerHTML=`<div class="r-top"><button class="c-x" type="button" id="rX" aria-label="Zavřít">✕</button><div class="r-t"><span class="c-ey">Záchrana vlaku</span><b>Vytáhni vlak z propasti!</b></div><button class="c-x" type="button" id="rSnd" aria-label="Zvuk">🔊</button></div>
+    <div class="r-sheet"><div class="r-prog"><div class="c-row"><span id="rTot">0</span><span id="rGoal">/ 0 tahů</span><span class="c-pl" id="rPl"></span></div><div class="c-bar"><i id="rBar"></i></div><div class="c-sub" id="rSub"></div></div>
+      <div class="r-main"><canvas id="rRope" aria-label="Lano. Táhni prstem dolů."></canvas><div class="r-side"><div class="c-me"><span>Tvoje tahy</span><b id="rMe">0</b></div><ol class="r-top5" id="rTop"></ol></div>
+      <div class="c-hint" id="rHint"><span class="r-hand">✊</span>Táhni prstem dolů</div></div></div>
+    <div class="c-msg" id="rMsg" hidden></div>`;
+  document.body.appendChild(root);const q=x=>root.querySelector(x);const cv=q("#rRope"),g=cv.getContext("2d");
+  let open=false,pend=0,inflight=0,sending=false,mine=0,off=0,vel=0,tension=0,last=0,hintGone=false,pulls=0,ended=false;
+  let snd=(()=>{try{return localStorage.getItem("vf.coal.snd")!=="0"}catch(e){return true}})(),AC=null;q("#rSnd").textContent=snd?"🔊":"🔇";
+  q("#rSnd").onclick=e=>{e.stopPropagation();snd=!snd;q("#rSnd").textContent=snd?"🔊":"🔇";try{localStorage.setItem("vf.coal.snd",snd?"1":"0")}catch(_){}};
+  q("#rX").onclick=e=>{e.stopPropagation();close()};
+  function sPull(){if(!snd)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const a=AC;if(a.state==="suspended")a.resume();
+    const o=a.createOscillator(),gg=a.createGain();o.type="sawtooth";o.frequency.setValueAtTime(70+Math.random()*20,a.currentTime);o.frequency.exponentialRampToValueAtTime(45,a.currentTime+.18);
+    const f=a.createBiquadFilter();f.type="lowpass";f.frequency.value=500;gg.gain.setValueAtTime(.12,a.currentTime);gg.gain.exponentialRampToValueAtTime(.001,a.currentTime+.2);o.connect(f);f.connect(gg);gg.connect(a.destination);o.start();o.stop(a.currentTime+.22)}catch(e){}}
+  const can=()=>ONLINE&&myTicket&&myTicket.token&&rescueOn()&&!ended;
+  function pull(){if(!can()){showMsg();return}pend++;pulls++;tension=1;sPull();if(navigator.vibrate)try{navigator.vibrate(10)}catch(e){}
+    if(!hintGone&&pulls>=2){hintGone=true;q("#rHint").hidden=true}
+    const p=document.createElement("div");p.className="c-pop";p.textContent="+1";p.style.left=(cv.getBoundingClientRect().left+cv.clientWidth/2)+"px";p.style.top=(cv.getBoundingClientRect().top+cv.clientHeight*.35)+"px";root.appendChild(p);setTimeout(()=>p.remove(),850);
+    RS.shown=Math.max(RS.shown,RS.total)+1;render()}
+  // tahání: každých ~70 px tahu prstem dolů = jeden tah (ruka přes ruku)
+  let d0=null;
+  cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);d0={y:e.clientY,acc:0,id:e.pointerId}});
+  cv.addEventListener("pointermove",e=>{if(!d0||e.pointerId!==d0.id)return;const dy=e.clientY-d0.y;d0.y=e.clientY;if(dy>0){off+=dy;d0.acc+=dy;while(d0.acc>=70){d0.acc-=70;pull()}}});
+  const up=e=>{if(d0&&d0.acc>40)pull();d0=null};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",()=>d0=null);
+  root.addEventListener("touchmove",e=>{if(e.target===cv)e.preventDefault()},{passive:false});
+  function draw(now){if(!open)return;requestAnimationFrame(draw);const dt=Math.min(.05,(now-last)/1000);last=now;tension=Math.max(0,tension-dt*2.5);
+    const w=cv.clientWidth,h=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const cx=w/2+Math.sin(now/400)*2*(1-tension),rw=Math.min(46,w*.16);
+    // lano (spletené)
+    const gr=g.createLinearGradient(cx-rw/2,0,cx+rw/2,0);gr.addColorStop(0,"#7a5a2c");gr.addColorStop(.45,"#e2bf7a");gr.addColorStop(1,"#6a4a22");g.fillStyle=gr;g.fillRect(cx-rw/2,0,rw,h);
+    g.strokeStyle="rgba(70,45,15,.75)";g.lineWidth=3;const per=rw*.9,o=off%per;for(let y=-per+o;y<h+per;y+=per/2){g.beginPath();g.moveTo(cx-rw/2,y);g.quadraticCurveTo(cx,y+per*.35,cx+rw/2,y+per*.6);g.stroke()}
+    g.fillStyle="rgba(255,255,255,.18)";g.fillRect(cx-rw*.25,0,rw*.12,h);
+    // ruce
+    g.font=`${Math.round(rw*1.3)}px sans-serif`;g.textAlign="center";g.textBaseline="middle";const hy=h*.55+(d0?Math.min(60,d0.acc):0);g.fillText("🤜",cx-rw*.55,hy);g.fillText("🤛",cx+rw*.55,hy-rw*1.4);
+    if(RO_lvl!==Math.floor((RS.shown/Math.max(1,(rescueEv()||{}).goal||1))*20)){RO_lvl=Math.floor((RS.shown/Math.max(1,(rescueEv()||{}).goal||1))*20)}}
+  let RO_lvl=0;
+  async function flush(){if(sending||!pend||!can())return;const ev=rescueEv();const n=Math.min(pend,60);pend-=n;inflight=n;sending=true;
+    try{const r=await api("/api/coal",{method:"POST",headers:{"x-ticket-token":myTicket.token},body:{nick:myTicket.nick,n,ev:ev.id}});inflight=0;RS.total=Math.max(RS.total,r.total);RS.shown=Math.max(RS.shown,RS.total);mine=r.mine;RS.mineSrv=r.mine;
+      if(r.done&&!ev.done){ev.done=true;ev.doneAt=Date.now();toast("🎉 Vlak je vytažený! Jedeme dál!");showMsg()}}
+    catch(e){inflight=0;if(e.status===409){ended=true;showMsg(e.message)}else if(e.status===403||e.status===404)showMsg(e.message);else pend+=n}
+    finally{sending=false;render()}}
+  function render(){const ev=rescueEv();if(!ev)return;const tot=Math.max(RS.shown,RS.total);q("#rTot").textContent=fmt(Math.min(tot,ev.goal));q("#rGoal").textContent=`/ ${fmt(ev.goal)} tahů`;
+    q("#rBar").style.width=Math.min(100,tot/ev.goal*100)+"%";q("#rPl").textContent=RS.players?`${fmt(RS.players)} tahačů`:"";
+    q("#rSub").innerHTML=ev.done?`🎉 <b>Vlak je zachráněný!</b> Jede se dál.`:`Dokud vlak nevytáhneme, <b>nepojede dál</b>. Top 5 tahačů dostane <b>medaili Hrdina záchrany</b> 🎖️`;
+    q("#rMe").textContent=fmt(Math.max(mine,RS.mineSrv||0)+pend+inflight);const me=myTicket&&myTicket.nick;
+    q("#rTop").innerHTML=(RS.top||[]).slice(0,5).map(([n,c])=>`<li${n&&n===me?' class="me"':""}>${n?"@"+esc(n):"anonym"}<span>${fmt(c)}</span></li>`).join("")}
+  function showMsg(err){const m=q("#rMsg");const ev=rescueEv();
+    if(err)m.innerHTML=`<h3>Jejda</h3><p>${esc(err)}</p><button class="btn" type="button" data-c="x">Zavřít</button>`;
+    else if(ev&&ev.done)m.innerHTML=`<h3>Vlak zachráněn! 🎉</h3><p>Společně jsme ho vytáhli ${fmt(Math.max(RS.total,ev.goal))} tahy. Díky všem!</p>${(RS.top||[]).length?`<p style="margin:0 0 4px"><b>Nejlepší tahači</b> 🎖️</p><ol>${RS.top.slice(0,5).map(([n,c])=>`<li>${n?"@"+esc(n):"anonym"} · ${fmt(c)}</li>`).join("")}</ol>`:""}<button class="btn" type="button" data-c="x">Zpět do vlaku</button>`;
+    else if(!myTicket||!myTicket.token)m.innerHTML=`<h3>Jen pro cestující</h3><p>Za lano můžou tahat jen lidi s jízdenkou. Nastup a pomoz vlak vytáhnout!</p><button class="btn primary" type="button" data-c="board">Nastoupit do vlaku</button>`;
+    else{m.hidden=true;return}
+    m.hidden=false;m.querySelectorAll("[data-c]").forEach(b=>b.onclick=e=>{e.stopPropagation();const c=b.dataset.c;if(c==="board"){close();openBoarding()}else{if(err)m.hidden=true;else close()}})}
+  let iv=null;
+  function openR(){open=true;root.hidden=false;document.body.classList.add("rs-open");q("#rMsg").hidden=true;ended=false;if(typeof Game!=="undefined"&&Game.rescueView)Game.rescueView(true);render();if(!can()&&!(rescueEv()&&!rescueEv().done&&myTicket&&myTicket.token))showMsg();rsLast=0;
+    clearInterval(iv);iv=setInterval(flush,1500);last=performance.now();requestAnimationFrame(draw)}
+  function close(){open=false;root.hidden=true;document.body.classList.remove("rs-open");clearInterval(iv);flush()}
+  document.addEventListener("visibilitychange",()=>{if(document.hidden&&open)flush()});
+  return{open:openR,close,isOpen:()=>open,render};
+}
 
 function coalGame(){
   const root=document.createElement("div");root.id="coal";root.hidden=true;
@@ -2049,9 +2218,24 @@ function supCardHtml(){
     <div class="row-f"><button class="btn primary" type="button" id="supSave">Uložit podporovatele</button></div></div>`;
 }
 function bindSup(A){const b=$("#supSave");if(b)b.onclick=()=>{const list=[...new Set($("#supList").value.split(/[\s,;]+/).map(x=>x.trim().replace(/^@+/,"").toLowerCase()).filter(x=>/^[a-z0-9._]{1,30}$/.test(x)))];S.supporters=list;save(`Podporovatelé uloženi (${list.length})`)}}
+function rescueCardHtml(){
+  if(!ONLINE)return "";
+  const c=ADMIN_COAL||{};const ev=c.ev&&c.ev.kind==="rescue"?c.ev:null;const st=c.stats;const act=!!ev&&!ev.done&&Date.now()<ev.end;
+  const top=ev&&st&&st.top&&st.top.length?`<ol style="margin:6px 0 10px;padding-left:22px;font-size:.92rem">${st.top.map(([n,k],i)=>`<li>@${esc(n)} · <b>${fmt(k)}</b>${i<5?" 🎖️":""}</li>`).join("")}</ol>`:"";
+  const prog=ev&&st?`<p style="font-size:1.05rem"><b>${fmt(st.total)}</b> / ${fmt(ev.goal)} tahů · ${fmt(st.players)} tahačů${ev.done?" · <b style='color:var(--moss)'>vlak vytažen!</b>":""}</p>`:"";
+  return `<div class="card"><h3>🪢 Záchrana vlaku</h3>
+    ${act?`<p class="muted" style="font-size:.9rem">Vlak visí nad propastí od ${fmtDT(ev.start)}. Visí lokomotiva + ${ev.hang} vagóny. Vlak stojí, dokud ho lidi nevytáhnou.</p>${prog}${top}
+      <div class="row-f"><button class="btn" type="button" id="rsRef">Obnovit</button><button class="btn small danger" type="button" id="rsStop">Zrušit záchranu</button></div>`
+    :`${ev?`${prog}${top}${ev.awarded?`<p class="fine">Medaile Hrdina záchrany: ${ev.awarded.map(n=>"@"+esc(n)).join(", ")||"nikdo"}</p>`:(ev.done&&st&&st.top&&st.top.length?`<div class="row-f"><button class="btn primary" type="button" id="rsAward">Rozdat medaile top 5</button></div>`:"")}`:""}
+      <p class="fine">Lokomotiva a první vagóny spadnou z mostu a visí do propasti. Vlak nepojede dál, dokud ho cestující na webu nevytáhnou (tahají lano svajpem dolů). Top 5 tahačů dostane medaili Hrdina záchrany a modré majáky na vagón.</p>
+      <div class="row-f"><div class="field"><label for="rsG">Cíl (tahů)</label><input type="number" id="rsG" min="10" step="1000" value="80000"></div>
+        <div class="field"><label for="rsH">Visí vagónů</label><input type="number" id="rsH" min="1" max="5" value="3"></div></div>
+      <div class="row-f"><button class="btn primary" type="button" id="rsStart">Shodit vlak do propasti</button></div>`}
+    <div class="err" id="rsErr"></div></div>`;
+}
 function coalCardHtml(){
   if(!ONLINE)return "";
-  const c=ADMIN_COAL||{};const ev=c.ev;const st=c.stats;const act=!!ev&&Date.now()>=ev.start&&Date.now()<ev.end;
+  const c=ADMIN_COAL||{};const ev=c.ev&&c.ev.kind!=="rescue"?c.ev:null;const st=c.stats;const act=!!ev&&Date.now()>=ev.start&&Date.now()<ev.end;
   const sug=Math.max(1000,Math.round(S.followers*22/1000)*1000);
   const top=st&&st.top&&st.top.length?`<ol style="margin:6px 0 10px;padding-left:22px;font-size:.92rem">${st.top.map(([n,k],i)=>`<li>@${esc(n)} · <b>${fmt(k)}</b>${i<5?" 🥇":""}</li>`).join("")}</ol>`:"";
   const prog=ev&&st?`<p style="font-size:1.05rem"><b>${fmt(st.total)}</b> / ${fmt(ev.goal)} lopat · ${fmt(st.players)} topičů${ev.done?" · <b style='color:var(--moss)'>cíl splněn, +"+fmt(ev.bonus)+" km</b>":""}</p>`:"";
@@ -2070,12 +2254,16 @@ function coalCardHtml(){
     <div class="err" id="coErr"></div></div>`;
 }
 function bindCoal(){
-  const call=async(body,msg)=>{try{const out=await api("/api/admin",{method:"POST",headers:{"x-admin-password":ADMIN_PW||""},body});ADMIN_COAL=out.coal;S.bonusKm=ADMIN_COAL.bonusKm||0;S.goldShovels=ADMIN_COAL.goldShovels||[];S.coal=ADMIN_COAL.ev;renderAdmin();if(msg)toast(typeof msg==="function"?msg(out):msg)}catch(e){if(e.status===401)return adminLogout();const er=$("#coErr");if(er)er.textContent=e.message}};
+  const call=async(body,msg)=>{try{const out=await api("/api/admin",{method:"POST",headers:{"x-admin-password":ADMIN_PW||""},body});ADMIN_COAL=out.coal;S.bonusKm=ADMIN_COAL.bonusKm||0;S.goldShovels=ADMIN_COAL.goldShovels||[];S.heroes=ADMIN_COAL.heroes||[];S.coal=ADMIN_COAL.ev;renderAdmin();if(msg)toast(typeof msg==="function"?msg(out):msg)}catch(e){if(e.status===401)return adminLogout();const er=$("#coErr");if(er)er.textContent=e.message}};
   const b=id=>document.getElementById(id);
   if(b("coStart"))b("coStart").onclick=()=>{const hours=+b("coH").value,goal=+b("coG").value,bonus=+b("coB").value;if(!confirmInline(b("coStart"),`Spustit na ${hours} h?`))return;call({action:"coal-start",hours,goal,bonus},"Uhelný event běží! 🔥")};
   if(b("coStop"))b("coStop").onclick=()=>{if(!confirmInline(b("coStop"),"Opravdu ukončit?"))return;call({action:"coal-stop"},"Event ukončen")};
   if(b("coAward"))b("coAward").onclick=()=>call({action:"coal-award",count:5},o=>`Zlaté lopaty: ${o.winners.map(n=>"@"+n).join(", ")||"nikdo"}`);
   if(b("coRef"))b("coRef").onclick=async()=>{try{await adminLoad();renderAdmin()}catch(e){if(e.status===401)adminLogout()}};
+  if(b("rsStart"))b("rsStart").onclick=()=>{const goal=+b("rsG").value,hang=+b("rsH").value;if(!confirmInline(b("rsStart"),"Opravdu shodit vlak?"))return;call({action:"rescue-start",goal,hang},"Vlak visí nad propastí! 🪢")};
+  if(b("rsStop"))b("rsStop").onclick=()=>{if(!confirmInline(b("rsStop"),"Opravdu zrušit?"))return;call({action:"coal-stop"},"Záchrana zrušena")};
+  if(b("rsAward"))b("rsAward").onclick=()=>call({action:"coal-award",count:5},o=>`Medaile: ${o.winners.map(n=>"@"+n).join(", ")||"nikdo"}`);
+  if(b("rsRef"))b("rsRef").onclick=async()=>{try{await adminLoad();renderAdmin()}catch(e){if(e.status===401)adminLogout()}};
   if(b("coGsSave"))b("coGsSave").onclick=()=>{const list=[...new Set(b("coGs").value.split(/[\s,;]+/).map(x=>x.trim().replace(/^@+/,"").toLowerCase()).filter(x=>/^[a-z0-9._]{1,30}$/.test(x)))];call({action:"coal-shovels",list},`Zlaté lopaty uloženy (${list.length})`)};
 }
 // druhé kliknutí potvrdí (bez prohlížečových dialogů)
@@ -2209,6 +2397,7 @@ function renderAdmin(){
     </div>
     ${igCardHtml()}
     ${driverCardHtml()}
+    ${rescueCardHtml()}
     ${coalCardHtml()}
     ${supCardHtml()}
     ${opCardHtml()}

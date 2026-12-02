@@ -35,7 +35,7 @@ export default wrap(async (req, res) => {
       // během obnovy po výpadku ukazujeme vlak v plné délce, vagóny čekají na své cestující
       followers: passengerCount(tickets),
       peak: peakPassengers(tickets), igFollowers: igN ?? state.followers,
-      bonusKm: bonusKm(coal), goldShovels: coal.goldShovels, coal: publicEvent(currentEvent(coal)),
+      bonusKm: bonusKm(coal), goldShovels: coal.goldShovels, heroes: coal.heroes || [], coal: publicEvent(currentEvent(coal)),
     },
     back: tickets.recovering ? displayFollowers(state, tickets) : null,
     roster: roster(tickets),
