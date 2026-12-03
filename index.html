@@ -1404,16 +1404,20 @@ const Game=(()=>{
     dummy.scale.set(1,1,1);for(let i=0;i<PO;i++){dummy.position.set(wrap(i*34-travel,PO*34,cx),3.5,-4.2);dummy.updateMatrix();poles.setMatrixAt(i,dummy.matrix)}poles.instanceMatrix.needsUpdate=true;}
     if(gorgeOn&&(scDirty||gorgeDirty)){const hideIn=(im,n)=>{const m=new THREE.Matrix4();for(let i=0;i<n;i++){im.getMatrixAt(i,m);const x=m.elements[12];if(x>XE-3&&x<XE+GW+3){m.makeScale(0,0,0);im.setMatrixAt(i,m)}}im.instanceMatrix.needsUpdate=true};
       hideIn(sleepers,SL);hideIn(trees,TR);hideIn(bushes,BU);hideIn(fields,FI);hideIn(houses,HO);hideIn(roofs,HO);hideIn(poles,PO);gorgeDirty=false}
-    if(gorgeOn){// visící lokomotiva a první vagóny: otáčí se kolem hrany propasti, tahem se zvedají
-      const e=rescueEv(),hang=Math.max(1,Math.min(5,e.hang||3)),u=RPshow,k=u*u*(3-2*u);const a=-(Math.PI/2)*(1-k)+Math.sin(now/900)*.012*(1-k);const ca=Math.cos(a),sa=Math.sin(a);
-      const place=(o,x0)=>{const rel=x0-XE;o.position.x=XE+rel*ca;o.position.y=rel*sa;o.rotation.z=a};
-      place(loco,-.4);for(const s of slots){if(!s.g.visible)continue;if(s.n>=1&&s.n<=hang)place(s.g,wagonX(s.n));else{s.g.position.y=0;s.g.rotation.z=0}}
-      const sh=slots[hang%POOL];const tip=new THREE.Vector3(),hook=new THREE.Vector3();boom.updateMatrixWorld();tip.set(bl,0,0).applyMatrix4(boom.matrixWorld);
-      const rel=wagonX(hang)+WL/2-XE-1;hook.set(XE+rel*ca-4.6*sa,rel*sa+4.6*ca,-.2);ropeTo(ropes[0],tip,hook);
-      const rl=-.4+15.4-XE;const lk=new THREE.Vector3(XE+rl*ca,rl*sa,.9);ropeTo(ropes[1],new THREE.Vector3(XE-4,1.1,.9),lk);ropeTo(ropes[2],new THREE.Vector3(XE-4,1.1,-.9),new THREE.Vector3(lk.x,lk.y,-.9));
+    if(gorgeOn){// visící vlak: lano ho táhne zpátky po skále nahoru – celý vlak couvá, visící část se zkracuje
+      const e=rescueEv(),u=RPshow,SM=15.2-XE,P=u*SM,t1=now/1000;
+      const cur=q=>q<=0?[XE+q,0]:[XE,-q];
+      const place=(o,ox,xb,xf)=>{const sb=xb-XE-P,sf=xf-XE-P;if(sf<=0){o.position.x=ox-P;o.position.y=0;o.rotation.z=0;return}
+        const B=cur(sb),F=cur(sf);const a=Math.atan2(F[1]-B[1],F[0]-B[0]);const d=ox-xb,ca=Math.cos(a),sa=Math.sin(a);const sw=sf>0?Math.sin(t1*.9+ox*.05)*.01*(1-u):0;
+        o.position.x=B[0]+d*ca;o.position.y=B[1]+d*sa;o.rotation.z=a+sw};
+      place(loco,-.4,-3.4,15.6);for(const s of slots){if(!s.g.visible)continue;const wx=wagonX(s.n);place(s.g,wx,wx-WL/2,wx+WL/2)}
+      boom.updateMatrixWorld();const tip=new THREE.Vector3(bl,0,0).applyMatrix4(boom.matrixWorld);
+      const hs=slots.find(q=>q.g.visible&&wagonX(q.n)+WL/2-XE-P>0&&wagonX(q.n)-WL/2-XE-P<=0)||slots.find(q=>q.n===1);
+      if(hs){hs.g.updateMatrixWorld();ropeTo(ropes[0],tip,new THREE.Vector3(WL/2-1.5,4.6,-.2).applyMatrix4(hs.g.matrixWorld))}
+      loco.updateMatrixWorld();ropeTo(ropes[1],new THREE.Vector3(XE-4,1.1,.9),new THREE.Vector3(15.4,1.6,.9).applyMatrix4(loco.matrixWorld));ropeTo(ropes[2],new THREE.Vector3(XE-4,1.1,-.9),new THREE.Vector3(15.4,1.6,-.9).applyMatrix4(loco.matrixWorld));
       for(const r of ropes)r.position.sub(gorge.position);
-      if(rescueCam){const t2=now/1000,op=RO&&RO.isOpen();camera.position.set(XE+58+Math.sin(t2*.2)*4,-16,52);camera.lookAt(XE+4,op?-46:-30,-6)}}
-    else if(loco.position.y!==0){loco.position.set(-.4,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.y=0;s.g.rotation.z=0}}
+      if(rescueCam){const t2=now/1000,op=RO&&RO.isOpen();const uu=RPshow;camera.position.set(XE+58+Math.sin(t2*.2)*4,-16+uu*14,52);camera.lookAt(XE+4-uu*6,(op?-46:-30)*(1-uu)-(op?14:4)*uu,-6)}}
+    else if(loco.position.y!==0||loco.position.x!==-.4){loco.position.set(-.4,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.x=wagonX(s.n);s.g.position.y=0;s.g.rotation.z=0}}
     for(const s of slots)if(s.hero.visible){const r=now/260;s.beams.forEach((b,i)=>b.rotation.y=r+i*1.4)}
     if(!reduce)for(const c of clouds){c.sp.position.x+=c.v*dt;if(c.sp.position.x>520)c.sp.position.x-=1040}
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
@@ -1874,12 +1878,12 @@ function rescueGame(){
   let RO_lvl=0;
   async function flush(){if(sending||!pend||!can())return;const ev=rescueEv();const n=Math.min(pend,60);pend-=n;inflight=n;sending=true;
     try{const r=await api("/api/coal",{method:"POST",headers:{"x-ticket-token":myTicket.token},body:{nick:myTicket.nick,n,ev:ev.id}});inflight=0;RS.total=Math.max(RS.total,r.total);RS.shown=Math.max(RS.shown,RS.total);mine=r.mine;RS.mineSrv=r.mine;
-      if(r.done&&!ev.done){ev.done=true;ev.doneAt=Date.now();toast("🎉 Vlak je vytažený! Jedeme dál!");showMsg()}}
+      if(r.done&&!ev.done){ev.done=true;ev.doneAt=Date.now();toast("🎉 Vlak je vytažený! Jedeme objížďkou přes hory!");showMsg()}}
     catch(e){inflight=0;if(e.status===409){ended=true;showMsg(e.message)}else if(e.status===403||e.status===404)showMsg(e.message);else pend+=n}
     finally{sending=false;render()}}
   function render(){const ev=rescueEv();if(!ev)return;const tot=Math.max(RS.shown,RS.total);q("#rTot").textContent=fmt(Math.min(tot,ev.goal));q("#rGoal").textContent=`/ ${fmt(ev.goal)} tahů`;
     q("#rBar").style.width=Math.min(100,tot/ev.goal*100)+"%";q("#rPl").textContent=RS.players?`${fmt(RS.players)} tahačů`:"";
-    q("#rSub").innerHTML=ev.done?`🎉 <b>Vlak je zachráněný!</b> Jede se dál.`:`Dokud vlak nevytáhneme, <b>nepojede dál</b>. Top 5 tahačů dostane <b>medaili Hrdina záchrany</b> 🎖️`;
+    q("#rSub").innerHTML=ev.done?`🎉 <b>Vlak je zachráněný!</b> Jedeme objížďkou přes hory.`:`Dokud vlak nevytáhneme, <b>nepojede dál</b>. Top 5 tahačů dostane <b>medaili Hrdina záchrany</b> 🎖️`;
     q("#rMe").textContent=fmt(Math.max(mine,RS.mineSrv||0)+pend+inflight);const me=myTicket&&myTicket.nick;
     q("#rTop").innerHTML=(RS.top||[]).slice(0,5).map(([n,c])=>`<li${n&&n===me?' class="me"':""}>${n?"@"+esc(n):"anonym"}<span>${fmt(c)}</span></li>`).join("")}
   function showMsg(err){const m=q("#rMsg");const ev=rescueEv();
