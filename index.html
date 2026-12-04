@@ -769,7 +769,7 @@ const Game=(()=>{
   const railMat=new THREE.MeshStandardMaterial({color:0x9097a2,roughness:.3,metalness:.7});
   const rails=[mesh(box(1400,.16,.12),railMat,0,.26,-.75),mesh(box(1400,.16,.12),railMat,0,.26,.75)];rails.forEach(r=>scene.add(r));
   /* ---------- PROPAST pro záchranu vlaku ---------- */
-  const GW=70,GD=86;let XE=0,gorgeOn=false,gorgeDirty=true,rescueCam=false,RP=0,RPshow=0,TSH=0,hangToast=false;
+  const GW=70,GD=86;let rsSeen=false,XE=0,gorgeOn=false,gorgeDirty=true,rescueCam=false,RP=0,RPshow=0,TSH=0,hangToast=false;
   const gorge=new THREE.Group();gorge.visible=false;scene.add(gorge);
   const rockTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle="#6b6258";g.fillRect(0,0,w,h);
     for(let i=0;i<900;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*28,v=Math.random();g.fillStyle=v<.5?`rgba(${120+v*60|0},${108+v*50|0},${92+v*40|0},.35)`:`rgba(${40+v*30|0},${36+v*25|0},${32+v*20|0},.28)`;
@@ -1364,7 +1364,7 @@ const Game=(()=>{
     const cap=covered?15:QS[Q].cap;if(cap&&now-last<1000/cap-4){if(active)requestAnimationFrame(frame);return}
     const dt=Math.min(.05,(now-last)/1000);perf((now-last)/1000);last=now;
     if(ovOn){ovFrame(dt);if(active)requestAnimationFrame(frame);return}
-    {const on=rescueOn()||(rescueEv()&&rescueEv().done&&RPshow<.999);if(on!==gorgeOn){gorgeOn=on;gorgeDirty=true;gorge.visible=on;if(on)rescueCam=true;if(!on){rescueCam=false;[groundB,ballastB,...railsB].forEach(o=>o.visible=false);[ground,ballast,...rails].forEach(o=>o.scale.x=1);loco.position.set(-.4,0,0);loco.rotation.z=0}}
+    {if(rescueOn())rsSeen=true;const on=rescueOn()||(rsSeen&&rescueEv()&&rescueEv().done&&RPshow<.999);if(on!==gorgeOn){gorgeOn=on;gorgeDirty=true;gorge.visible=on;if(on)rescueCam=true;if(!on){rescueCam=false;TSH=0;[groundB,ballastB,...railsB].forEach(o=>o.visible=false);[ground,ballast,...rails].forEach(o=>o.scale.x=1);loco.position.set(-.4,0,0);loco.rotation.z=0;for(const q of slots){q.g.position.set(wagonX(q.n),0,0);q.g.rotation.z=0;q.front.visible=true}interior.visible=false;lastFocus=-2;gorgeDirty=true}}
      if(on){const e=rescueEv();const hang=Math.max(1,Math.min(5,e.hang||3));XE=wagonX(hang+1)+WL/2+GAP/2;gorge.position.x=XE;RP=e.done?1:Math.min(1,RS.shown/Math.max(1,e.goal));RPshow+=(RP-RPshow)*Math.min(1,dt*3);if(!e.done&&RPshow>.97)RPshow=.97;speed=0;tspeed=0}TSH=gorgeOn?-RPshow*(15.2-XE):0}
     speed+=(tspeed-speed)*Math.min(1,dt*.8);if(!reduce)travel+=dt*11*speed;
     if(fly){fly.t+=dt;const u=Math.min(1,fly.t/fly.dur);const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cx=fly.x0+(fly.x1-fly.x0)*e;
