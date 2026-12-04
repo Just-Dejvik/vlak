@@ -769,7 +769,7 @@ const Game=(()=>{
   const railMat=new THREE.MeshStandardMaterial({color:0x9097a2,roughness:.3,metalness:.7});
   const rails=[mesh(box(1400,.16,.12),railMat,0,.26,-.75),mesh(box(1400,.16,.12),railMat,0,.26,.75)];rails.forEach(r=>scene.add(r));
   /* ---------- PROPAST pro záchranu vlaku ---------- */
-  const GW=70,GD=86;let XE=0,gorgeOn=false,gorgeDirty=true,rescueCam=false,RP=0,RPshow=0;
+  const GW=70,GD=86;let XE=0,gorgeOn=false,gorgeDirty=true,rescueCam=false,RP=0,RPshow=0,TSH=0,hangToast=false;
   const gorge=new THREE.Group();gorge.visible=false;scene.add(gorge);
   const rockTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle="#6b6258";g.fillRect(0,0,w,h);
     for(let i=0;i<900;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*28,v=Math.random();g.fillStyle=v<.5?`rgba(${120+v*60|0},${108+v*50|0},${92+v*40|0},.35)`:`rgba(${40+v*30|0},${36+v*25|0},${32+v*20|0},.28)`;
@@ -779,7 +779,7 @@ const Game=(()=>{
   rockTex.wrapS=rockTex.wrapT=THREE.RepeatWrapping;rockTex.repeat.set(16,3);
   const rockM=new THREE.MeshStandardMaterial({map:rockTex,roughness:.95,flatShading:true});
   const wallG=new THREE.BoxGeometry(6,GD,520);
-  const wallA=mesh(wallG,rockM,-3,-GD/2,0,false),wallB=mesh(wallG,rockM,GW+3,-GD/2,0,false);gorge.add(wallA,wallB);
+  const wallA=mesh(wallG,rockM,-3,-GD/2-.08,0,false),wallB=mesh(wallG,rockM,GW+3,-GD/2-.08,0,false);gorge.add(wallA,wallB);
   for(let i=0;i<40;i++){const r=new THREE.Mesh(new THREE.DodecahedronGeometry(1+Math.random()*2.2,0),rockM);const side=i%2;r.position.set(side?GW-1-Math.random()*2:.6+Math.random()*1.5,-GD+3+Math.random()*(i<20?10:GD-14),-160+Math.random()*320);r.rotation.set(Math.random()*3,Math.random()*3,0);gorge.add(r)}
   for(let i=0;i<14;i++){const yy=-6-Math.random()*(GD-14),zz=-120+Math.random()*240,ln=20+Math.random()*60;const l=mesh(box(1.4+Math.random()*1.6,1.2+Math.random()*2.5,ln),rockM,i%2?GW-.5:.5,yy,zz,false);gorge.add(l)}
   const riverM=new THREE.MeshStandardMaterial({color:0x2f7fa8,roughness:.25,metalness:.2,transparent:true,opacity:.92});
@@ -1365,7 +1365,7 @@ const Game=(()=>{
     const dt=Math.min(.05,(now-last)/1000);perf((now-last)/1000);last=now;
     if(ovOn){ovFrame(dt);if(active)requestAnimationFrame(frame);return}
     {const on=rescueOn()||(rescueEv()&&rescueEv().done&&RPshow<.999);if(on!==gorgeOn){gorgeOn=on;gorgeDirty=true;gorge.visible=on;if(on)rescueCam=true;if(!on){rescueCam=false;[groundB,ballastB,...railsB].forEach(o=>o.visible=false);[ground,ballast,...rails].forEach(o=>o.scale.x=1);loco.position.set(-.4,0,0);loco.rotation.z=0}}
-     if(on){const e=rescueEv();const hang=Math.max(1,Math.min(5,e.hang||3));XE=wagonX(hang+1)+WL/2+GAP/2;gorge.position.x=XE;RP=e.done?1:Math.min(1,RS.shown/Math.max(1,e.goal));RPshow+=(RP-RPshow)*Math.min(1,dt*3);if(!e.done&&RPshow>.97)RPshow=.97;speed=0;tspeed=0}}
+     if(on){const e=rescueEv();const hang=Math.max(1,Math.min(5,e.hang||3));XE=wagonX(hang+1)+WL/2+GAP/2;gorge.position.x=XE;RP=e.done?1:Math.min(1,RS.shown/Math.max(1,e.goal));RPshow+=(RP-RPshow)*Math.min(1,dt*3);if(!e.done&&RPshow>.97)RPshow=.97;speed=0;tspeed=0}TSH=gorgeOn?-RPshow*(15.2-XE):0}
     speed+=(tspeed-speed)*Math.min(1,dt*.8);if(!reduce)travel+=dt*11*speed;
     if(fly){fly.t+=dt;const u=Math.min(1,fly.t/fly.dur);const e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;cx=fly.x0+(fly.x1-fly.x0)*e;
       z=Math.max(0,Math.min(1,fly.z0+(fly.z1-fly.z0)*e+fly.bump*Math.sin(Math.PI*u)));tx=cx;tz=z;if(u>=1)fly=null}
@@ -1384,7 +1384,7 @@ const Game=(()=>{
       if(focusN>0){fillInterior(focusN);const s=slots[focusN%POOL];if(s.n===focusN)s.front.visible=false;warm.intensity=.9}
       else{interior.visible=false;warm.intensity=0}
       lastFocus=focusN;onFocus.forEach(f=>f(focusN,center))}
-    const pose=camPose(cx,z);camera.position.set(...pose.p);camera.lookAt(...pose.l);
+    const pose=camPose(cx,z);camera.position.set(pose.p[0]+TSH,pose.p[1],pose.p[2]);camera.lookAt(pose.l[0]+TSH,pose.l[1],pose.l[2]);
     const bx=Math.round(cx/50)*50;ground.position.x=bx;ballast.position.x=bx;rails[0].position.x=bx;rails[1].position.x=bx;
     if(gorgeOn){const L0=bx-700,R0=bx+700,xa=XE,xb=XE+GW;const pairs=[[ground,groundB],[ballast,ballastB],[rails[0],railsB[0]],[rails[1],railsB[1]]];
       for(const [A,B2] of pairs){if(xa>L0){A.visible=true;A.scale.x=Math.max(.001,(Math.min(xa,R0)-L0)/1400);A.position.x=(L0+Math.min(xa,R0))/2}else A.visible=false;
@@ -1416,6 +1416,13 @@ const Game=(()=>{
       if(hs){hs.g.updateMatrixWorld();ropeTo(ropes[0],tip,new THREE.Vector3(WL/2-1.5,4.6,-.2).applyMatrix4(hs.g.matrixWorld))}
       loco.updateMatrixWorld();ropeTo(ropes[1],new THREE.Vector3(XE-4,1.1,.9),new THREE.Vector3(15.4,1.6,.9).applyMatrix4(loco.matrixWorld));ropeTo(ropes[2],new THREE.Vector3(XE-4,1.1,-.9),new THREE.Vector3(15.4,1.6,-.9).applyMatrix4(loco.matrixWorld));
       for(const r of ropes)r.position.sub(gorge.position);
+      if(focusN>0)interior.position.x=wagonX(focusN)+TSH;
+      const hangN=n=>n===0||(n>=1&&wagonX(n)+WL/2-XE-P>.3);
+      const hv=!rescueCam&&center>=0&&hangN(center);
+      if(focusN>0){const fs=slots.find(q=>q.n===focusN);interior.visible=!hv;if(fs)fs.front.visible=hv}
+      if(hv){let wp;if(center===0){wp=new THREE.Vector3(6,2.4,0).applyMatrix4(loco.matrixWorld)}else{const o=slots.find(q=>q.n===center&&q.g.visible);if(o){o.g.updateMatrixWorld();wp=new THREE.Vector3(0,2.4,0).applyMatrix4(o.g.matrixWorld)}}
+        if(wp){const dz=18+z*40;camera.position.set(wp.x+dz*.55,wp.y+3+z*6,dz);camera.lookAt(wp.x,wp.y,0)}
+        if(focusN>0&&!hangToast){hangToast=true;toast("😱 Tenhle vagón visí nad propastí! Pomoz vlak vytáhnout 🪢")}}
       if(rescueCam){const t2=now/1000,op=RO&&RO.isOpen();const uu=RPshow;camera.position.set(XE+58+Math.sin(t2*.2)*4,-16+uu*14,52);camera.lookAt(XE+4-uu*6,(op?-46:-30)*(1-uu)-(op?14:4)*uu,-6)}}
     else if(loco.position.y!==0||loco.position.x!==-.4){loco.position.set(-.4,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.x=wagonX(s.n);s.g.position.y=0;s.g.rotation.z=0}}
     for(const s of slots)if(s.hero.visible){const r=now/260;s.beams.forEach((b,i)=>b.rotation.y=r+i*1.4)}
