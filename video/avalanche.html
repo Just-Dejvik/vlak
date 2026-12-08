@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lavina</title>
+<style>@font-face{font-family:BS;src:url(/__f/bs) format("truetype");font-weight:100 900}@font-face{font-family:IS;src:url(/__f/is) format("truetype");font-weight:100 900}
+html,body{margin:0;height:100%;overflow:hidden;background:#bcd8ee}canvas{display:block}
+#flash{position:fixed;inset:0;background:#fff;z-index:58;opacity:0;pointer-events:none}
+#vig{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(10,20,35,.7) 100%)}
+</style></head><body>
+<div id="flash"></div><div id="vig"></div>
+<script src="/three.min.js"></script>
+<script>
+Promise.all([document.fonts.load('900 92px BS'),document.fonts.load('800 58px IS')]).then(()=>{
+const W=innerWidth,H=innerHeight;
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
+
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(50,W/H,.3,3000);
+const rnd=(s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+Math.imul(s^s>>>7,s|61)),((s^s>>>14)>>>0)/4294967296)))(90210);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const cl=u=>Math.max(0,Math.min(1,u)),lerp=(a,b,u)=>a+(b-a)*u,ss=(a,b,x)=>{const u=cl((x-a)/(b-a));return u*u*(3-2*u)},inout=u=>{u=cl(u);return u*u*(3-2*u)},eout=u=>1-Math.pow(1-cl(u),3);
+function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8,metalness:0,flatShading:true},o));
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,s=12)=>new THREE.CylinderGeometry(a,b,h,s),sph=(r,a=12,b=8)=>new THREE.SphereGeometry(r,a,b);
+function mesh(g,m,x=0,y=0,z=0,cast=true){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;return o}
+
+/* ---------- obloha, světlo, mlha ---------- */
+{const c=document.createElement('canvas');c.width=4;c.height=1024;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,1024);
+ gr.addColorStop(0,'#2f6fb8');gr.addColorStop(.45,'#7fb4e2');gr.addColorStop(.7,'#c9e0f1');gr.addColorStop(1,'#f3ece0');g.fillStyle=gr;g.fillRect(0,0,4,1024);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;scene.background=t}
+scene.fog=new THREE.Fog(0xc4d9ec,320,1900);
+const hemi=new THREE.HemisphereLight(0xc4daf2,0x44505c,.42);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffdcb2,1.32);sun.position.set(220,150,120);sun.castShadow=true;
+sun.shadow.mapSize.set(4096,4096);Object.assign(sun.shadow.camera,{left:-220,right:220,top:220,bottom:-220,near:10,far:900});sun.shadow.bias=-.0004;sun.shadow.normalBias=.6;scene.add(sun);scene.add(sun.target);
+
+/* ---------- krajina: údolí s tratí, svah s žlabem, kde sjede lavina ---------- */
+const XG=z=>-55+9*Math.sin(z/52)+4*Math.sin(z/19);          // osa žlabu
+function slopeH(x,z){const d=-z-14;if(d<=0)return 0;
+  const base=d*.42+d*d*.00105;
+  const rid=x=>Math.pow(Math.abs(Math.sin(x/61+.7)),.7)*.6+Math.pow(Math.abs(Math.sin(x/23+2.1)),1.3)*.4;
+  const xr=x+8*Math.sin(z/40);const ridge=(34*rid(xr)-14+6*Math.sin(xr/11))*ss(20,170,d);
+  const gully=-26*Math.exp(-Math.pow((x-XG(z))/28,2))*ss(15,90,d)*(1-ss(150,215,d)*.85);
+  const shoulder=16*(Math.exp(-Math.pow((x-XG(z)-46)/16,2))+Math.exp(-Math.pow((x-XG(z)+48)/18,2)))*ss(25,120,d)*(1-ss(150,210,d)*.8);
+  return Math.max(0,(base+ridge+gully+shoulder)*ss(0,22,d))}
+function ribAt(x,z){const xr=x+8*Math.sin(z/40);return Math.pow(Math.abs(Math.sin(xr/61+.7)),.7)*.6+Math.pow(Math.abs(Math.sin(xr/23+2.1)),1.3)*.4}
+function terrainH(x,z){let h=slopeH(x,z);
+  const val=.7*Math.sin(x/23+z/31)+.5*Math.sin(x/9-z/13);if(z>-16)h+=val*ss(4,12,Math.abs(z))*(z>0?1:ss(-16,-6,z));
+  h+=Math.max(0,(z-70))*.42*ss(70,160,z);return h}
+const TW=1600,TD=760,TX=0,TZ0=-600;
+const terrGeo=new THREE.PlaneGeometry(TW,TD,400,230);terrGeo.rotateX(-Math.PI/2);terrGeo.translate(TX,0,TZ0+TD/2);
+{const P=terrGeo.attributes.position;for(let i=0;i<P.count;i++)P.setY(i,terrainH(P.getX(i),P.getZ(i)));terrGeo.computeVertexNormals();
+ const N=terrGeo.attributes.normal,col=[];const c=new THREE.Color();
+ const SN=new THREE.Color(0xf2f6fb),SN2=new THREE.Color(0xc9d9ea),ROCK=new THREE.Color(0x4a4744),ROCK2=new THREE.Color(0x6b655e),FOR=new THREE.Color(0x24402c),MEAD=new THREE.Color(0x8c9d5c),MEAD2=new THREE.Color(0xa7b273);
+ for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),ny=N.getY(i);const n1=.5+.5*Math.sin(x*.21+z*.17)*Math.cos(x*.07-z*.11),n2=.5+.5*Math.sin(x*.9+z*1.3);
+   if(z>-15){c.copy(MEAD).lerp(MEAD2,n1);if(n1*.7+n2*.3>.66)c.lerp(SN,.8)}
+   else{const steep=1-ny;const gd=Math.abs(x-XG(z));const inGully=gd<30+n2*6&&y>6;
+     if(inGully)c.copy(SN).lerp(SN2,.25+n2*.35);
+     else if(y<38+n1*14)c.copy(FOR).lerp(ROCK,n2*.25).lerp(SN,ss(30,52,y)*.5);
+     else if(ribAt(x,z)>.62+n1*.12||steep>.5)c.copy(ROCK).lerp(ROCK2,n2).lerp(SN,ss(.75,.62,ribAt(x,z))*.25);
+     else c.copy(SN).lerp(SN2,cl((1-ny)*1.6+n2*.2))}
+   col.push(c.r,c.g,c.b)}
+ terrGeo.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}
+const grainTex=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const x=Math.random()*w,y=Math.random()*h,r=2+Math.random()*16;const gr=g.createRadialGradient(x,y,0,x,y,r);const a=.05+Math.random()*.08;gr.addColorStop(0,`rgba(120,140,170,${a})`);gr.addColorStop(1,'rgba(120,140,170,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}
+  for(let i=0;i<500;i++){g.strokeStyle=`rgba(110,130,160,${.04+Math.random()*.05})`;g.lineWidth=1+Math.random()*2;g.beginPath();const x=Math.random()*w,y=Math.random()*h;g.moveTo(x,y);g.quadraticCurveTo(x+Math.random()*40-20,y+10,x+Math.random()*60-30,y+Math.random()*30);g.stroke()}});
+grainTex.wrapS=grainTex.wrapT=THREE.RepeatWrapping;grainTex.repeat.set(TW/26,TD/26);
+const terrain=mesh(terrGeo,new THREE.MeshStandardMaterial({vertexColors:true,map:grainTex,roughness:.95,metalness:0,flatShading:true}),0,0,0,false);terrain.receiveShadow=true;scene.add(terrain);
+// daleké štíty
+const farM=new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,fog:true});
+function peak(x,z,r,h,seed){const g=new THREE.ConeGeometry(r,h,10,5).toNonIndexed();const P=g.attributes.position;const rr=(s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+Math.imul(s^s>>>7,s|61)),((s^s>>>14)>>>0)/4294967296)))(seed);
+  for(let i=0;i<P.count;i++){const y=P.getY(i);if(y<h/2-.1){P.setX(i,P.getX(i)*(1+(rr()-.5)*.25));P.setZ(i,P.getZ(i)*(1+(rr()-.5)*.25));P.setY(i,y+(rr()-.5)*h*.05)}}
+  const col=[];for(let f=0;f<P.count;f+=3){const cy=(P.getY(f)+P.getY(f+1)+P.getY(f+2))/3/h+.5;const s=cy>.42+rr()*.12;const c=s?[.95,.97,1]:[.45,.47,.52];for(let k=0;k<3;k++)col.push(...c)}
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,farM);m.position.set(x,h/2-20,z);scene.add(m)}
+for(let i=0;i<26;i++){const x=-900+i*72+rnd()*40;peak(x,-640-rnd()*160,110+rnd()*90,300+rnd()*230,i*77+5)}
+for(let i=0;i<14;i++){const x=-800+i*120+rnd()*60;peak(x,880+rnd()*140,140+rnd()*80,180+rnd()*130,i*91+3)}
+
+/* ---------- les ---------- */
+const pineGeo=(()=>{const parts=[];const mk=(r,h,y)=>{const g=new THREE.ConeGeometry(r,h,7);g.translate(0,y,0);return g};parts.push(mk(2.2,4.2,3.4),mk(1.7,3.6,5.6),mk(1.1,3,7.6));
+  const tr=new THREE.CylinderGeometry(.25,.3,1.6,6);tr.translate(0,.8,0);parts.push(tr);return THREE.BufferGeometryUtils?THREE.BufferGeometryUtils.mergeBufferGeometries(parts):parts})();
+function mergeG(list){let n=0;list.forEach(g=>{g=g.index?g.toNonIndexed():g;n+=g.attributes.position.count});const pos=new Float32Array(n*3);let o=0;
+  list.forEach(g=>{g=g.index?g.toNonIndexed():g;pos.set(g.attributes.position.array,o*3);o+=g.attributes.position.count});const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.computeVertexNormals();return r}
+const PINE=Array.isArray(pineGeo)?mergeG(pineGeo):pineGeo;
+const capGeo=mergeG([(()=>{const g=new THREE.ConeGeometry(1.2,1.6,7);g.translate(0,8.6,0);return g})(),(()=>{const g=new THREE.ConeGeometry(1.85,.9,7);g.translate(0,6.6,0);return g})(),(()=>{const g=new THREE.ConeGeometry(2.3,.8,7);g.translate(0,4.6,0);return g})()]);
+const pineM=M(0x22432c),capM=M(0xeef3f8);
+const TREES=[];
+for(let i=0;i<4200;i++){const x=-760+rnd()*1520,z=-15-rnd()*130;const d=-z-14;const inG=Math.abs(x-XG(z))<32;if(inG&&rnd()<.8)continue;const y=terrainH(x,z);if(y>36+rnd()*16)continue;
+  TREES.push({x,z,y,s:.75+rnd()*.7,path:inG,ry:rnd()*6})}
+for(let i=0;i<420;i++){const x=-760+rnd()*1520,z=16+rnd()*170;if(x>-230&&x<190&&z<175)continue;TREES.push({x,z,y:terrainH(x,z),s:.7+rnd()*.8,path:false,ry:rnd()*6})}
+const pines=new THREE.InstancedMesh(PINE,pineM,TREES.length),caps=new THREE.InstancedMesh(capGeo,capM,TREES.length);pines.castShadow=caps.castShadow=true;pines.receiveShadow=caps.receiveShadow=true;scene.add(pines,caps);
+const dm=new THREE.Object3D();
+
+/* ---------- trať ---------- */
+{const bal=mesh(box(1600,.35,4.2),M(0x6d655c),0,.12,0,false);scene.add(bal);
+ const railM=M(0x9aa0a8,{metalness:.7,roughness:.35,flatShading:false});for(const z of [-.75,.75])scene.add(mesh(box(1600,.16,.12),railM,0,.42,z,false));
+ const sl=new THREE.InstancedMesh(box(.3,.14,2.6),M(0x4a3a2c),1600);for(let i=0;i<1600;i++){dm.position.set(-800+i,.3,0);dm.rotation.set(0,0,0);dm.scale.set(1,1,1);dm.updateMatrix();sl.setMatrixAt(i,dm.matrix)}scene.add(sl);
+ const poleM=M(0x5a4030);for(let x=-780;x<800;x+=36){const p=mesh(cyl(.16,.2,8,7),poleM,x,4,-4.6);scene.add(p);scene.add(mesh(box(.12,.12,2),poleM,x,7.4,-4.6))}}
+
+/* ---------- vlak (lokomotiva + vagóny ve stylu webu) ---------- */
+const train=new THREE.Group();scene.add(train);
+const loco=new THREE.Group();train.add(loco);
+const locoWheels=[];
+{const green=M(0x2f6b4a,{roughness:.45,metalness:.2,flatShading:false}),dark=M(0x1e2a24,{roughness:.6}),red=M(0xb5302a,{roughness:.5}),brass=M(0xc9973f,{metalness:.75,roughness:.3,flatShading:false});
+ loco.add(mesh(box(9.2,.5,2.6),dark,0,1.05,0));
+ const boiler=mesh(cyl(1.15,1.15,5.6,24),green,1.4,2.35,0);boiler.rotation.z=Math.PI/2;loco.add(boiler);
+ for(const x of [3.3,1.6,-.1]){const b=mesh(cyl(1.19,1.19,.14,24),brass,x,2.35,0);b.rotation.z=Math.PI/2;loco.add(b)}
+ const front=mesh(cyl(1.2,1.2,.5,24),dark,4.35,2.35,0);front.rotation.z=Math.PI/2;loco.add(front);
+ const lamp=mesh(cyl(.28,.32,.3,14),M(0xfff2b0,{emissive:0xffd25a,emissiveIntensity:1.6}),4.7,3.0,0);lamp.rotation.z=Math.PI/2;loco.add(lamp);
+ loco.add(mesh(cyl(.35,.45,1.3,14),dark,3.4,3.95,0));loco.add(mesh(cyl(.5,.38,.25,14),dark,3.4,4.7,0));
+ loco.add(mesh(sph(.48,14,10),brass,1.4,3.5,0));
+ loco.add(mesh(box(2.8,2.6,2.9),green,-2.6,3.0,0));loco.add(mesh(box(3.3,.25,3.3),dark,-2.6,4.4,0));
+ for(const z of [-1.46,1.46])loco.add(mesh(box(1.1,1,.04),M(0xbfe6ff,{emissive:0x335566,emissiveIntensity:.3}),-2.4,3.4,z));
+ loco.add(mesh(box(.3,.4,2.8),red,4.7,1.15,0));
+ for(const x of [2.8,.6,-1.6])for(const z of [-1.25,1.25]){const w=mesh(cyl(.85,.85,.22,20),red,x,.85,z);w.rotation.x=Math.PI/2;loco.add(w);locoWheels.push(w)}}
+const WL=12.2,GAP=.9,NW=16;const WAG=[];
+const wagCols=[0x2f6f9f,0xb5302a,0x3f8a5c,0x7a4fa3,0x1e6f7a,0xc47a2a,0x2b4a8a,0x8a2f4a];
+const cream=M(0xf1e6c8,{roughness:.55,flatShading:false}),roofM=M(0x3a434d,{roughness:.6,flatShading:false}),under=M(0x23282e),winM=M(0xfff1c2,{emissive:0xffd890,emissiveIntensity:.45});
+for(let i=0;i<NW;i++){const w=new THREE.Group();const col=M(wagCols[i%wagCols.length],{roughness:.45,flatShading:false});
+  w.add(mesh(box(WL,1.3,2.9),col,0,1.9,0));w.add(mesh(box(WL,1.6,2.9),cream,0,3.35,0));
+  const roof=mesh(cyl(1.75,1.75,WL+.2,18,1,false),roofM,0,3.55,0);roof.rotation.z=Math.PI/2;roof.scale.set(1,.42,.95);w.add(roof);
+  for(let k=0;k<4;k++)for(const z of [-1.46,1.46])w.add(mesh(box(1.8,1,.04),winM,-WL/2+1.9+k*2.8,3.3,z));
+  w.add(mesh(box(WL-1,.35,2.4),under,0,1.05,0));
+  for(const x of [-4,4])for(const z of [-1.15,1.15]){const wh=mesh(cyl(.5,.5,.2,14),under,x,.62,z);wh.rotation.x=Math.PI/2;w.add(wh)}
+  train.add(w);WAG.push(w)}
+const SMOKE=[];const smokeTex=canvasTex(128,128,(g,w,h)=>{const r=g.createRadialGradient(64,64,4,64,64,64);r.addColorStop(0,'rgba(255,255,255,.95)');r.addColorStop(.6,'rgba(240,244,248,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,w,h)});
+for(let i=0;i<30;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));scene.add(s);SMOKE.push(s)}
+// vlak: xf = poloha čela lokomotivy; vagóny za ní (do -x). imp = náraz laviny (otřes), stop = vlak stojí
+function placeTrain(xf,t,o={}){loco.position.set(xf-4.9,0,0);let x=xf-9.6-GAP;
+  for(let i=0;i<NW;i++){const w=WAG[i];const cx=x-WL/2;w.position.set(cx,0,0);const hit=o.imp&&cx<o.zoneX?o.imp:0;w.rotation.set(Math.sin(t*23+i)*.01*hit,0,Math.sin(t*17+i*2)*.02*hit);w.position.z=hit*.3*Math.sin(t*9+i);x-=WL+GAP}
+  for(const w of locoWheels)w.rotation.y=0,w.rotation.x=Math.PI/2,w.rotation.y=-(xf)/.85;
+  const ch=V(xf-1.5,4.9,0);const v=o.v||0;
+  for(let i=0;i<SMOKE.length;i++){const s=SMOKE[i];const k=((t*1.6+i/SMOKE.length*2)%2)/2;s.position.set(ch.x-k*(3+v*.5),ch.y+k*6,ch.z+Math.sin(i*7)*.6*k);s.scale.setScalar(.8+k*4.2);s.material.opacity=(o.smoke??.85)*(1-k)}}
+
+/* ---------- lavina ---------- */
+// dráha čela: s∈[0,1]: z od místa utržení (-232) po doběh (+24); trať (z=0) je na s=SH
+const Z_TOP=-232,Z_END=26,SH_=(0-Z_TOP)/(Z_END-Z_TOP);
+const PZ=s=>Z_TOP+(Z_END-Z_TOP)*s;
+function pathP(s){const z=PZ(s);const x=XG(Math.min(-14,z))+(z>-14?(z+14)*.25:0);return V(x,terrainH(x,z),z)}
+const A_REL=.55,A_HIT=4.9;
+function frontS(A){if(A<A_REL)return 0;if(A<A_HIT)return SH_*Math.pow((A-A_REL)/(A_HIT-A_REL),1.55);const k=A-A_HIT;return Math.min(1,SH_+(1-SH_)*eout(k/.9))}
+function frontV(A){const e=.02;return (frontS(A+e)-frontS(A-e))/(2*e)*(Z_END-Z_TOP)}
+function widthAt(s){return 40+46*s+(s>SH_?60*(s-SH_)/(1-SH_):0)}
+// zpětně: kdy čelo dorazilo na s
+function timeAt(s){if(s<=0)return A_REL;if(s<=SH_)return A_REL+(A_HIT-A_REL)*Math.pow(s/SH_,1/1.55);let lo=A_HIT,hi=A_HIT+1.2;for(let i=0;i<22;i++){const m=(lo+hi)/2;if(frontS(m)<s)lo=m;else hi=m}return hi}
+// textury prašanu
+function puffTex(seed){return canvasTex(256,256,(g,w,h)=>{const r=(s=>()=>((s=Math.imul(s^s>>>15,s|1)^(s+Math.imul(s^s>>>7,s|61)),((s^s>>>14)>>>0)/4294967296)))(seed);
+  const bl=[];for(let i=0;i<18;i++){const a=r()*6.28,d=Math.pow(r(),.6)*62;bl.push([128+Math.cos(a)*d,132+Math.sin(a)*d*.8,26+r()*34])}bl.sort((a,b)=>a[1]-b[1]);
+  for(const [x,y,rad] of bl){const sh=g.createRadialGradient(x+rad*.25,y+rad*.3,rad*.2,x,y,rad);sh.addColorStop(0,'rgba(150,172,198,.9)');sh.addColorStop(.8,'rgba(170,190,214,.55)');sh.addColorStop(1,'rgba(180,198,220,0)');g.fillStyle=sh;g.beginPath();g.arc(x,y,rad,0,7);g.fill();
+    const hi=g.createRadialGradient(x-rad*.3,y-rad*.35,rad*.05,x-rad*.12,y-rad*.15,rad*.92);hi.addColorStop(0,'rgba(255,255,255,1)');hi.addColorStop(.55,'rgba(246,249,252,.85)');hi.addColorStop(1,'rgba(235,242,250,0)');g.fillStyle=hi;g.beginPath();g.arc(x,y,rad,0,7);g.fill()}
+  const fade=g.createRadialGradient(128,128,60,128,128,128);fade.addColorStop(0,'rgba(0,0,0,0)');fade.addColorStop(.7,'rgba(0,0,0,.15)');fade.addColorStop(1,'rgba(0,0,0,1)');g.globalCompositeOperation='destination-out';g.fillStyle=fade;g.fillRect(0,0,w,h)})}
+const PT=[puffTex(3),puffTex(17),puffTex(41),puffTex(77)];
+const PUFF=[];
+function addPuff(o){const m=new THREE.SpriteMaterial({map:PT[o.v],transparent:true,depthWrite:false,opacity:0,fog:true});const sp=new THREE.Sprite(m);sp.visible=false;sp.material.rotation=o.rot;scene.add(sp);o.sp=sp;PUFF.push(o)}
+// prašný mrak podél dráhy (rodí se, když čelo projde)
+for(let i=0;i<700;i++){const s=Math.pow(rnd(),.75)*1.0;const w=(rnd()*2-1)*Math.pow(rnd(),.5);addPuff({kind:0,s,tb:timeAt(s)+rnd()*.1,w,up:rnd(),sz:11+rnd()*12+s*14,grow:26+rnd()*30+s*36,v:i%4,rot:rnd()*6.28,dr:(rnd()-.5)*.5,life:2.2+rnd()*2.4})}
+// výbuch při dopadu na trať
+for(let i=0;i<240;i++){const a=rnd()*Math.PI,sp=8+rnd()*22;addPuff({kind:1,tb:A_HIT-.15+rnd()*.9,x0:XG(-14)+(rnd()*2-1)*78,vx:Math.cos(a)*sp*.6,vy:3+rnd()*12,vz:10+rnd()*18,sz:12+rnd()*10,grow:26+rnd()*34,v:i%4,rot:rnd()*6.28,dr:(rnd()-.5)*.4,life:1.3+rnd()*1.4})}
+// trhlina – prašan podél lomu
+for(let i=0;i<60;i++){const u=rnd()*2-1;addPuff({kind:2,tb:Math.abs(u)*.42+.02,u,sz:2+rnd()*2.5,grow:6+rnd()*6,v:i%4,rot:rnd()*6.28,dr:0,life:1.6+rnd()})}
+function updPuffs(A){for(const p of PUFF){const tau=A-p.tb;const sp=p.sp;if(tau<0||tau>p.life+6){sp.visible=false;continue}sp.visible=true;let pos,sc,op;
+  if(p.kind===0){const b=pathP(p.s);const wd=widthAt(p.s);const dir=pathP(Math.min(1,p.s+.01)).sub(pathP(Math.max(0,p.s-.01))).normalize();const fv=Math.max(8,frontV(p.tb))*.42;
+    const carry=fv*(1-Math.exp(-1.1*tau))/1.1;pos=b.clone().addScaledVector(dir,carry);pos.x+=p.w*wd*.5*(1+tau*.08)+Math.sin(tau*.8+p.rot)*1.5;
+    const gy=terrainH(pos.x,pos.z);pos.y=Math.max(pos.y+carry*dir.y,gy)+2+p.sz*.3+p.up*(3+tau*4)+tau*2.2;
+    sc=p.sz+p.grow*(1-Math.exp(-.75*tau));op=Math.min(1,tau/.15)*(tau<p.life?1:Math.max(0,1-(tau-p.life)/3))*.97*(p.s>.75?Math.max(0,1-Math.max(0,A-A_HIT-1)/3):1)}
+  else if(p.kind===1){const d=(1-Math.exp(-1.3*tau))/1.3;pos=V(p.x0+p.vx*d,2+p.vy*d+tau*1.2,-4+p.vz*d);sc=p.sz+p.grow*(1-Math.exp(-.8*tau));op=Math.min(1,tau/.15)*(tau<p.life?1:Math.max(0,1-(tau-p.life)/2.6))*.97}
+  else{const b=pathP(0);pos=V(b.x+p.u*62,terrainH(b.x+p.u*62,b.z)+1+tau*1.6,b.z+1.5);sc=p.sz+p.grow*(1-Math.exp(-1.2*tau));op=Math.min(1,tau/.12)*Math.max(0,1-tau/p.life)*.85}
+  sp.position.copy(pos);sp.scale.set(sc,sc,1);sp.material.opacity=op;sp.material.rotation=p.rot+p.dr*tau;
+  const shade=.86+.14*cl((pos.y-terrainH(pos.x,pos.z))/26);sp.material.color.setRGB(shade*.98,shade*.99,shade)}}
+// hutné jádro: kusy sněhu valící se po svahu
+const CHN=520;const chunkGeo=new THREE.IcosahedronGeometry(1,0);const chunks=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshStandardMaterial({color:0xf8fbfe,roughness:.85,metalness:0}),CHN);chunks.castShadow=true;chunks.receiveShadow=true;scene.add(chunks);
+const CH=[];for(let i=0;i<CHN;i++)CH.push({u:Math.pow(rnd(),.7),w:rnd()*2-1,sz:.25+Math.pow(rnd(),2.4)*1.0,ph:rnd()*6,rx:rnd()*6,rz:rnd()*6});
+function updChunks(A,dep){const sF=frontS(A);const L=Math.min(.42,Math.max(.02,sF*.65));
+  for(let i=0;i<CHN;i++){const c=CH[i];let s=sF-c.u*L;const vis=A>=A_REL+.45&&s>.03;if(!vis){dm.scale.setScalar(0);dm.position.set(0,-99,0);dm.updateMatrix();chunks.setMatrixAt(i,dm.matrix);continue}
+    const b=pathP(s);const wd=widthAt(s)*.5;const x=b.x+c.w*wd*(.55+.45*cl(s*3)),z=b.z;let y=terrainH(x,z)+c.sz*.55+Math.abs(Math.sin(A*5+c.ph))*1.4*(1-c.u);
+    let gone=0;if(A>A_HIT&&z>DZ0+4){const hd=depH(x,z);const h=hd*cl((A-A_HIT)/1.6);y=Math.max(y,terrainH(x,z)+h+c.sz*.15);if(hd<1.5)gone=cl((A-A_HIT)/.8)}
+    if(A>A_HIT+1.2&&i%4)gone=1;if(gone>=1){dm.scale.setScalar(0);dm.position.set(0,-99,0);dm.updateMatrix();chunks.setMatrixAt(i,dm.matrix);continue}
+    const k=0;dm.position.set(x,y,z);const roll=(s*(Z_END-Z_TOP))/c.sz;dm.rotation.set(roll+c.rx,c.ph,c.rz+roll*.3);dm.scale.setScalar(c.sz*(1-k*.6));dm.updateMatrix();chunks.setMatrixAt(i,dm.matrix)}
+  chunks.instanceMatrix.needsUpdate=true}
+// deska nad trhlinou a samotná trhlina
+const crackM=new THREE.MeshBasicMaterial({color:0x2c3c52,side:THREE.DoubleSide});const crackG=new THREE.BufferGeometry();const CRN=90;
+const crackPos=new Float32Array((CRN+1)*2*3);crackG.setAttribute('position',new THREE.BufferAttribute(crackPos,3));{const idx=[];for(let i=0;i<CRN;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}crackG.setIndex(idx)}
+const crack=new THREE.Mesh(crackG,crackM);crack.frustumCulled=false;scene.add(crack);
+const slabG=new THREE.PlaneGeometry(124,30,60,14);slabG.rotateX(-Math.PI/2);const slab0=slabG.attributes.position.array.slice();const slab=new THREE.Mesh(slabG,new THREE.MeshStandardMaterial({color:0xf6f9fc,roughness:.9,transparent:true}));slab.receiveShadow=true;slab.castShadow=true;scene.add(slab);
+function updCrack(A){const b=pathP(0);const open=cl(A/.42);const drop=A>A_REL?.5*9*Math.pow(A-A_REL,2):0;
+  for(let i=0;i<=CRN;i++){const u=i/CRN*2-1;const x=b.x+u*62*Math.min(1,open*1.02),z=b.z+Math.sin(u*5)*1.1+Math.sin(u*17)*.35;const y=terrainH(x,z);const v=Math.abs(u)<=open?1:0;const gap=v*(2.2+Math.min(4,drop*.9));
+    crackPos.set([x,y+.06,z-.2,x,y+.06,z-.2+gap],i*6)}
+  crackG.attributes.position.needsUpdate=true;crackG.computeVertexNormals();crack.visible=A>0&&A<A_REL+1.6;
+  const P=slabG.attributes.position;for(let i=0;i<P.count;i++){const lx=slab0[i*3],lz=slab0[i*3+2];const s=(lz+15)/(Z_END-Z_TOP);const p=pathP(Math.max(0,s));const x=b.x+lx,z=p.z+lz*0+(lz+15)*0;
+    const zz=b.z+1.1+(lz+15)+drop;const xx=b.x+lx;P.setXYZ(i,xx,terrainH(xx,zz)+1.25,zz)}
+  P.needsUpdate=true;slabG.computeVertexNormals();slab.material.opacity=1-cl((A-A_REL-.25)/.8);slab.visible=A<A_REL+1.1}
+// usazenina: val sněhu přes zadní část vlaku
+const DX0=-205,DX1=45,DZ0=-60,DZ1=50;const depG=new THREE.PlaneGeometry(DX1-DX0,DZ1-DZ0,160,90);depG.rotateX(-Math.PI/2);depG.translate((DX0+DX1)/2,0,(DZ0+DZ1)/2);
+const dep0=depG.attributes.position.array.slice();
+{const col=[];for(let i=0;i<depG.attributes.position.count;i++)col.push(1,1,1);depG.setAttribute('color',new THREE.Float32BufferAttribute(col,3))}
+const depo=mesh(depG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,flatShading:true}),0,0,0,true);depo.receiveShadow=true;scene.add(depo);
+const XA=-150,XB=14;  // rozsah zasypání podél trati
+function depH(x,z){const ex=ss(XA-18,XA+14,x)*(1-ss(XB-12,XB+12,x));const lobe=19+5*Math.sin(x/11)+2.5*Math.sin(x/4.3);const ez=(1-ss(3,lobe,z))*ss(DZ0,DZ0+8,z);
+  const hump=7.4+1.4*Math.sin(x/17+1)+.8*Math.sin(x/6.3+z/9)+.6*Math.sin(x/2.7+z/2.3)*Math.cos(z/3.1)+(z<0?(-z)*.05:0);return Math.max(0,hump)*ex*Math.pow(ez,.8)}
+function updDepo(A){const P=depG.attributes.position,C=depG.attributes.color;const k0=A-A_HIT+.15;depo.visible=k0>0;if(!depo.visible)return;
+  for(let i=0;i<P.count;i++){const x=dep0[i*3],z=dep0[i*3+2];const arr=(z-DZ0)/52+Math.abs(x-XG(-14))/140;const k=eout((k0-arr*.9)/1.1);const h=depH(x,z)*k;P.setY(i,terrainH(x,z)+(h>.02?h:-.5))}
+  P.needsUpdate=true;depG.computeVertexNormals();const N=depG.attributes.normal;for(let i=0;i<P.count;i++){const t=Math.pow(cl(N.getY(i)),1.5);C.setXYZ(i,.78+.2*t,.85+.14*t,.94+.06*t)}C.needsUpdate=true}
+// stromy ve žlabu lavina pokácí
+function updTrees(A){for(let i=0;i<TREES.length;i++){const t=TREES[i];let fall=0,gone=0;if(t.path){const s=(t.z-Z_TOP)/(Z_END-Z_TOP);const ta=timeAt(s);fall=cl((A-ta+.15)/.35);gone=cl((A-ta-.2)/.4)}
+  if(!t.path&&t.z>DZ0&&t.z<DZ1&&t.x>XA-10&&t.x<XB+10&&A>A_HIT){const h=depH(t.x,t.z);gone=cl((A-A_HIT)/1.4)*cl(h/3)}
+  dm.position.set(t.x,t.y-gone*9*t.s,t.z);dm.rotation.set(fall*1.35,t.ry,0);dm.scale.setScalar(t.s*(1-gone*.2));dm.updateMatrix();pines.setMatrixAt(i,dm.matrix);caps.setMatrixAt(i,dm.matrix)}
+  pines.instanceMatrix.needsUpdate=true;caps.instanceMatrix.needsUpdate=true}
+// poletující sněžení / třpyt
+const FL=1400,flP=new Float32Array(FL*3),flS=[];for(let i=0;i<FL;i++){flS.push([rnd()*2-1,rnd(),rnd()*2-1,.6+rnd()])}
+const flG=new THREE.BufferGeometry();flG.setAttribute('position',new THREE.BufferAttribute(flP,3));
+const flT=canvasTex(32,32,g=>{const r=g.createRadialGradient(16,16,0,16,16,16);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.45,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,32,32)});
+const flakes=new THREE.Points(flG,new THREE.PointsMaterial({map:flT,size:.5,transparent:true,depthWrite:false,opacity:0}));flakes.frustumCulled=false;scene.add(flakes);
+function updFlakes(T,amt,center){flakes.material.opacity=amt;flakes.visible=amt>0;if(!amt)return;for(let i=0;i<FL;i++){const f=flS[i];const y=((f[1]*40-T*2.2*f[3])%40+40)%40;flP[i*3]=center.x+f[0]*45+Math.sin(T*.6+i)*1.2;flP[i*3+1]=center.y-12+y;flP[i*3+2]=center.z+f[2]*45}flG.attributes.position.needsUpdate=true}
+
+/* ---------- záběry ---------- */
+const flash=document.getElementById('flash'),vig=document.getElementById('vig');
+let shake=0,shot=null,t0=0;
+function cam(p,l,fov=50){const sx=shake?(Math.sin(performance.now()*.09)*.6+Math.sin(performance.now()*.23)*.4)*shake:0,sy=shake?Math.cos(performance.now()*.11)*shake*.7:0;
+  camera.position.set(p.x+sx,p.y+sy,p.z);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(l.x+sx*.5,l.y+sy*.5,l.z)}
+// poloha čela vlaku podle času laviny: jede 16 m/s, po nárazu zabrzdí
+function trainX(A){const v=16,xh=58;if(A<=A_HIT)return xh+v*(A-A_HIT);const k=Math.min(A-A_HIT,.6);return xh+v*k-v*k*k/1.2}
+function world(A,T,o={}){const xf=trainX(A);const imp=A>A_HIT?Math.max(0,1-(A-A_HIT)/1.2):0;const vv=A<A_HIT?16:Math.max(0,16*(1-(A-A_HIT)/.6));
+  placeTrain(xf,T,{v:vv,imp,zoneX:XB,smoke:.85});updCrack(A);updChunks(A);updPuffs(A);updDepo(A);updTrees(A);updFlakes(T,o.flakes||0,o.fc||camera.position);
+  return xf}
+const SHOTS={
+  a5_bury(t,d){const A=A_HIT+.25+t*2.4;const xf=world(A,t,{flakes:.4*cl(t/1.5),fc:V(-50,14,30)});const u=inout(t/d);shake=t<.5?.28*(1-t/.5):0;
+    cam(V(lerp(40,34,u),lerp(30,42,u),lerp(122,116,u)),V(lerp(-10,4,u),lerp(10,2,u),lerp(-16,-6,u)),54)},
+  // 1) klidná jízda údolím pod horami (vlak jede zleva doprava)
+  a1_ride(t,d){const A=-6.6+t;const xf=world(A,t,{flakes:.35,fc:V(xf0(A),8,20)});const u=inout(t/d);
+    cam(V(xf+lerp(30,14,u),lerp(3.2,4.2,u),lerp(34,30,u)),V(xf-lerp(30,26,u),lerp(24,30,u),-60),54)},
+  // 2) prask: trhlina vysoko na svahu, teleobjektiv
+  a2_crack(t,d){const A=t-.08;world(A,t);const b=pathP(0);shake=t>.08&&t<.7?.35*(1-(t-.08)/.62):0;flash.style.opacity=t>.08&&t<.2?.18:0;
+    cam(V(b.x+34,26,70),V(b.x-2,b.y+3,b.z),17-t*2.5)},
+  // 3) lavina se řítí žlabem, dole jede vlak
+  a3_release(t,d){const A=.62+t*1.3;const xf=world(A,t);const u=inout(t/d);shake=.1+.1*u;
+    cam(V(lerp(10,0,u),lerp(6,8,u),lerp(78,70,u)),V(lerp(-50,-52,u),lerp(95,60,u),lerp(-170,-120,u)),lerp(62,64,u))},
+  // 4) lokomotiva ujíždí, za ní dopadá bílá stěna
+  a4_escape(t,d){const A=3.5+t*1.0;const xf=world(A,t);const k=A-A_HIT;const cx0=trainX(3.5)+22;const cxx=Math.min(cx0+t*16*.7,trainX(A)+20);
+    shake=k>-.6?(k<1.3?.6*(1-Math.abs(k-.15)/1.45):.12):.1;flash.style.opacity=k>.05&&k<.45?.22*(1-(k-.05)/.4):0;
+    cam(V(cxx,2.6+t*.4,12.5+t*.6),V(cxx-34,6.5+t*.8,-12),58)},
+  // 5) mrak pohltí zadní část vlaku a usadí se
+  a5_bury0(t,d){const A=A_HIT+.25+t*1.9;const xf=world(A,t,{flakes:.4*cl(t/1.5),fc:V(-50,14,30)});const u=inout(t/d);shake=t<.5?.28*(1-t/.5):0;
+    cam(V(lerp(40,30,u),lerp(30,40,u),lerp(122,116,u)),V(lerp(-10,-16,u),lerp(10,2,u),lerp(-16,-6,u)),54)},
+  // 6) letecký pohled podél zasypaného vlaku k lokomotivě
+  a6_aerial(t,d){const A=20+t;world(A,t,{flakes:.7,fc:camera.position});const u=inout(t/d);
+    cam(V(lerp(-130,-10,u),lerp(46,38,u),lerp(78,66,u)),V(lerp(-100,40,u),0,lerp(-4,0,u)),50)},
+  // konec: sněží, celé údolí
+  a11_end(t,d){const A=24+t;world(A,t,{flakes:.9,fc:camera.position});const u=inout(t/d);
+    cam(V(lerp(70,40,u),lerp(24,30,u),lerp(150,140,u)),V(lerp(-40,-46,u),lerp(30,40,u),-60),54)},
+};
+const xf0=A=>trainX(A);
+window.SHOT=(name,opts={})=>{shot=name;t0=performance.now();window.__dur=opts.d||3;shake=0;flash.style.opacity=0;vig.style.opacity=0};
+window.SHAKE=v=>{shake=v};
+function loop(now){requestAnimationFrame(loop);const t=(now-t0)/1000;if(shot&&SHOTS[shot])SHOTS[shot](t,window.__dur);
+  sun.target.position.set(camera.position.x-40,0,-40);sun.position.set(camera.position.x+200,170,110);renderer.render(scene,camera)}
+requestAnimationFrame(loop);
+window.__ready=true;
+});
+</script></body></html>
