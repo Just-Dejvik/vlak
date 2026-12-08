@@ -12,7 +12,7 @@ async function coalView() {
   const doc = await readCoal(true);
   const ev = currentEvent(doc);
   const stats = ev ? await coalStats(ev.id, 10) : null;
-  return { ev: publicEvent(ev), active: isActive(ev), stats, bonusKm: bonusKm(doc), goldShovels: doc.goldShovels, heroes: doc.heroes || [], past: doc.events.length };
+  return { ev: publicEvent(ev), active: isActive(ev), stats, bonusKm: bonusKm(doc), goldShovels: doc.goldShovels, heroes: doc.heroes || [], alpine: doc.alpine || [], past: doc.events.length };
 }
 
 const listTickets = (db) => Object.values(db.tickets)
@@ -76,6 +76,22 @@ export default wrap(async (req, res) => {
     return send(res, 200, { coal: await coalView() });
   }
 
+  if (b.action === 'avalanche-start') {
+    const goal = Math.round(Number(b.goal)), from = Math.round(Number(b.from) || 6);
+    if (!(goal >= 10 && goal <= 50_000_000)) throw new HttpError(400, 'Cíl musí být aspoň 10 lopat.');
+    const db = await readJSON('tickets.json');
+    const peakAt = peakPassengers(db ? db.data : emptyDb());
+    if (!(from >= 1 && from <= Math.max(1, peakAt))) throw new HttpError(400, `Zasypat jde od vagónu 1 do ${Math.max(1, peakAt)}.`);
+    const now = Date.now();
+    await mutateJSON(COAL_FILE, emptyCoal, (doc) => {
+      if (!Array.isArray(doc.events)) doc.events = [];
+      if (isActive(currentEvent(doc), now)) throw new HttpError(409, 'Event už běží. Nejdřív ho ukonči.');
+      doc.events.push({ id: 'a' + now.toString(36), kind: 'avalanche', start: now, end: now + 365 * 86400_000, goal, bonus: 0, from, peakAt, done: false });
+      return { ok: true };
+    });
+    return send(res, 200, { coal: await coalView() });
+  }
+
   if (b.action === 'coal-stop') {
     const now = Date.now();
     await mutateJSON(COAL_FILE, emptyCoal, (doc) => {
@@ -101,6 +117,7 @@ export default wrap(async (req, res) => {
       const ev = doc.events.find((e) => e.id === ev0.id);
       ev.awarded = winners;
       if (ev.kind === 'rescue') doc.heroes = [...new Set([...(doc.heroes || []), ...winners])];
+      else if (ev.kind === 'avalanche') doc.alpine = [...new Set([...(doc.alpine || []), ...winners])];
       else doc.goldShovels = [...new Set([...(doc.goldShovels || []), ...winners])];
       return { ok: true };
     });

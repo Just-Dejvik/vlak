@@ -33,13 +33,13 @@ export default wrap(async (req, res) => {
 
   const doc = await readCoal(false);
   const ev = currentEvent(doc);
-  if (!isActive(ev, now) || (b.ev && b.ev !== ev.id)) throw new HttpError(409, ev && ev.kind === 'rescue' ? (ev.done ? 'Vlak už je vytažený!' : 'Záchrana teď neběží.') : 'Uhelný event teď neběží.');
+  if (!isActive(ev, now) || (b.ev && b.ev !== ev.id)) throw new HttpError(409, ev && ev.kind === 'rescue' ? (ev.done ? 'Vlak už je vytažený!' : 'Záchrana teď neběží.') : ev && ev.kind === 'avalanche' ? (ev.done ? 'Vlak už je vyhrabaný!' : 'Lavina teď neběží.') : 'Uhelný event teď neběží.');
 
   // jízdenky z krátké paměti; čerstvě vyzvednutou jízdenku dočteme znovu
   let t;
   try { t = authTicket(await ticketsDb(false), b.nick, token); }
   catch (e) { if (e.status !== 404 && e.status !== 403) throw e; t = authTicket(await ticketsDb(true), b.nick, token); }
-  if (t.status !== 'pending' && t.status !== 'verified') throw new HttpError(403, ev.kind === 'rescue' ? 'Tahat můžou jen cestující s platnou jízdenkou.' : 'Uhlí můžou házet jen cestující s platnou jízdenkou.');
+  if (t.status !== 'pending' && t.status !== 'verified') throw new HttpError(403, ev.kind === 'rescue' ? 'Tahat můžou jen cestující s platnou jízdenkou.' : ev.kind === 'avalanche' ? 'Kopat můžou jen cestující s platnou jízdenkou.' : 'Uhlí můžou házet jen cestující s platnou jízdenkou.');
 
   const r = await throwCoal(ev.id, t.nick, n, now);
   let done = !!ev.done || DONE.has(ev.id);
