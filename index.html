@@ -2007,7 +2007,8 @@ function renderAvalPill(){
   if(el.innerHTML!==html)el.innerHTML=html;el.classList.toggle("on",act);el.classList.remove("rs");el.classList.add("av");
 }
 // průběh se načítá i se zavřeným panelem, aby sníh mizel živě
-let avLast=0;setInterval(async()=>{const ev=avalEv();if(!ONLINE||!ev||document.hidden)return;if(ev.done&&AVS.shown>=ev.goal)return;if(Date.now()-avLast<(AO&&AO.isOpen()?2500:6000))return;avLast=Date.now();
+// šetříme požadavky: kdo kope, dostává součet v odpovědi na své lopaty; ostatní se ptají jednou za 5 s (otevřený panel) / 20 s
+let avLast=0,avPostT=0;setInterval(async()=>{const ev=avalEv();if(!ONLINE||!ev||document.hidden)return;if(ev.done&&AVS.shown>=ev.goal)return;const op=AO&&AO.isOpen();if(op&&Date.now()-avPostT<4500)return;if(Date.now()-avLast<(op?5000:20000))return;avLast=Date.now();
   try{const me=myTicket&&myTicket.nick?"?me="+encodeURIComponent(myTicket.nick):"";const r=await api("/api/coal"+me);
     if(r.ev&&r.ev.kind==="avalanche"&&r.ev.id===ev.id){S.coal=Object.assign(S.coal||{},r.ev);AVS.total=Math.max(AVS.total,r.total);AVS.players=r.players;AVS.top=r.top||[];if(typeof r.mine==="number")AVS.mineSrv=Math.max(AVS.mineSrv||0,r.mine);AVS.shown=Math.max(AVS.shown,AVS.total);if(S.coal.done)AVS.shown=Math.max(AVS.shown,S.coal.goal);if(AO&&AO.isOpen())AO.render()}}catch(e){}},1000);
 let AO=null,AV_REOPEN=false;
@@ -2061,7 +2062,7 @@ function avalGame(){
     for(let i=chunks.length-1;i>=0;i--){const c=chunks[i];c.t+=dt;c.vy+=h*5.5*dt;c.x+=c.vx*dt*.35;c.y+=c.vy*dt*.35;if(c.t>1.1||c.y>h+20){chunks.splice(i,1);continue}
       g.globalAlpha=Math.max(0,1-c.t/1.1);g.fillStyle="#fff";g.beginPath();g.arc(c.x,c.y,c.r,0,7);g.fill();g.globalAlpha=1}}
   async function flush(){if(sending||!pend||!can())return;const ev=avalEv();const n=Math.min(pend,60);pend-=n;inflight=n;sending=true;
-    try{const r=await api("/api/coal",{method:"POST",headers:{"x-ticket-token":myTicket.token},body:{nick:myTicket.nick,n,ev:ev.id}});inflight=0;
+    try{const r=await api("/api/coal",{method:"POST",headers:{"x-ticket-token":myTicket.token},body:{nick:myTicket.nick,n,ev:ev.id}});inflight=0;avPostT=Date.now();
       AVS.total=Math.max(AVS.total,r.total);AVS.shown=Math.max(AVS.total+pend,AVS.shown-(n-(r.added||0)));mine=r.mine;AVS.mineSrv=r.mine;
       if(r.done&&!ev.done){ev.done=true;ev.doneAt=Date.now();AVS.shown=Math.max(AVS.shown,ev.goal);toast("Vlak je vyhrabaný! Díky všem kopáčům.");showMsg()}}
     catch(e){inflight=0;if(e.status===409){ended=true;showMsg(e.message)}else if(e.status===403||e.status===404)showMsg(e.message);else pend+=n}
@@ -2083,7 +2084,7 @@ function avalGame(){
   let iv=null;
   function openA(){open=true;root.hidden=false;document.body.classList.add("rs-open");q("#aMsg").hidden=true;ended=false;if(typeof Game!=="undefined"&&Game.avalView)Game.avalView(true);render();
     const ev=avalEv();if(!ev||ev.done||!avalOn()||!(myTicket&&myTicket.token))showMsg();avLast=0;
-    clearInterval(iv);iv=setInterval(flush,1200);last=performance.now();requestAnimationFrame(draw);setTimeout(()=>{try{cv.focus({preventScroll:true})}catch(e){}},50)}
+    clearInterval(iv);iv=setInterval(flush,3000);last=performance.now();requestAnimationFrame(draw);setTimeout(()=>{try{cv.focus({preventScroll:true})}catch(e){}},50)}
   function close(){open=false;root.hidden=true;document.body.classList.remove("rs-open");clearInterval(iv);flush()}
   document.addEventListener("visibilitychange",()=>{if(document.hidden&&open)flush()});
   window.addEventListener("pagehide",()=>{if(pend&&can()){try{const ev=avalEv();fetch("/api/coal",{method:"POST",keepalive:true,headers:{"content-type":"application/json","x-ticket-token":myTicket.token},body:JSON.stringify({nick:myTicket.nick,n:Math.min(pend,60),ev:ev.id})})}catch(e){}}});
