@@ -194,7 +194,7 @@ const dep0=depG.attributes.position.array.slice();
 const depo=mesh(depG,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,flatShading:true}),0,0,0,true);depo.receiveShadow=true;scene.add(depo);
 const XA=-150,XB=14;  // rozsah zasypání podél trati
 function depH(x,z){const ex=ss(XA-18,XA+14,x)*(1-ss(XB-12,XB+12,x));const lobe=19+5*Math.sin(x/11)+2.5*Math.sin(x/4.3);const ez=(1-ss(3,lobe,z))*ss(DZ0,DZ0+8,z);
-  const hump=7.4+1.4*Math.sin(x/17+1)+.8*Math.sin(x/6.3+z/9)+.6*Math.sin(x/2.7+z/2.3)*Math.cos(z/3.1)+(z<0?(-z)*.05:0);return Math.max(0,hump)*ex*Math.pow(ez,.8)}
+  const hump=7.4+1.4*Math.sin(x/17+1)+.8*Math.sin(x/6.3+z/9)+.6*Math.sin(x/2.7+z/2.3)*Math.cos(z/3.1)+(z<0?(-z)*.05:0);return Math.max(0,hump)*ex*Math.pow(ez,.8)*(1-(window.__DUG||0)*(1-ss(3.4,7.5,Math.abs(z))))}
 function updDepo(A){const P=depG.attributes.position,C=depG.attributes.color;const k0=A-A_HIT+.15;depo.visible=k0>0;if(!depo.visible)return;
   for(let i=0;i<P.count;i++){const x=dep0[i*3],z=dep0[i*3+2];const arr=(z-DZ0)/52+Math.abs(x-XG(-14))/140;const k=eout((k0-arr*.9)/1.1);const h=depH(x,z)*k;P.setY(i,terrainH(x,z)+(h>.02?h:-.5))}
   P.needsUpdate=true;depG.computeVertexNormals();const N=depG.attributes.normal;for(let i=0;i<P.count;i++){const t=Math.pow(cl(N.getY(i)),1.5);C.setXYZ(i,.78+.2*t,.85+.14*t,.94+.06*t)}C.needsUpdate=true}
@@ -221,6 +221,9 @@ function world(A,T,o={}){const xf=trainX(A);const imp=A>A_HIT?Math.max(0,1-(A-A_
   placeTrain(xf,T,{v:vv,imp,zoneX:XB,smoke:.85});updCrack(A);updChunks(A);updPuffs(A);updDepo(A);updTrees(A);updFlakes(T,o.flakes||0,o.fc||camera.position);
   return xf}
 const SHOTS={
+  // vyhrabaný vlak: koridor ve valu sněhu, kamera letí nad ním k lokomotivě
+  b1_clear(t,d){const A=30+t;world(A,t,{flakes:.5,fc:camera.position});const u=inout(t/d);
+    cam(V(lerp(-170,-40,u),lerp(30,24,u),lerp(30,26,u)),V(lerp(-120,40,u),0,0),50)},
   a5_bury(t,d){const A=A_HIT+.25+t*2.4;const xf=world(A,t,{flakes:.4*cl(t/1.5),fc:V(-50,14,30)});const u=inout(t/d);shake=t<.5?.28*(1-t/.5):0;
     cam(V(lerp(40,34,u),lerp(30,42,u),lerp(122,116,u)),V(lerp(-10,4,u),lerp(10,2,u),lerp(-16,-6,u)),54)},
   // 1) klidná jízda údolím pod horami (vlak jede zleva doprava)
@@ -247,7 +250,7 @@ const SHOTS={
     cam(V(lerp(70,40,u),lerp(24,30,u),lerp(150,140,u)),V(lerp(-40,-46,u),lerp(30,40,u),-60),54)},
 };
 const xf0=A=>trainX(A);
-window.SHOT=(name,opts={})=>{shot=name;t0=performance.now();window.__dur=opts.d||3;shake=0;flash.style.opacity=0;vig.style.opacity=0};
+window.SHOT=(name,opts={})=>{shot=name;window.__DUG=opts.dug||0;t0=performance.now();window.__dur=opts.d||3;shake=0;flash.style.opacity=0;vig.style.opacity=0};
 window.SHAKE=v=>{shake=v};
 function loop(now){requestAnimationFrame(loop);const t=(now-t0)/1000;if(shot&&SHOTS[shot])SHOTS[shot](t,window.__dur);
   sun.target.position.set(camera.position.x-40,0,-40);sun.position.set(camera.position.x+200,170,110);renderer.render(scene,camera)}
