@@ -1333,7 +1333,7 @@ const Game=(()=>{
       for(const z of [-.15,.15]){const th=mesh(box(.17,.42,.17),sk,-.05,.72,z);th.rotation.z=.35;rp.add(th);const sh2=mesh(cyl(.05,.045,.46,6),sk,.05,.33,z);sh2.rotation.z=-.45;rp.add(sh2);rp.add(mesh(box(.26,.05,.1),dk,.14,.03,z));
         const cl=mesh(cone(.03,.13,5),wh,.1,.13,z);cl.rotation.z=-.4;rp.add(cl);
         const ar=mesh(box(.06,.24,.06),sk,.42,.98,z*.85);ar.rotation.z=.9;rp.add(ar);for(let k=0;k<3;k++){const c2=mesh(cone(.012,.07,4),wh,.53,.9,z*.85+(k-1)*.025);c2.rotation.z=2.4;rp.add(c2)}}
-      g.userData.tick=now=>{const a=(now/1000)%4;const o=a<.6?Math.sin(a/.6*Math.PI):0;jaw.rotation.z=-.55*o;hd.rotation.z=.25*o+Math.sin(now/700)*.04;tl.rotation.y=Math.sin(now/520)*.22;rp.position.y=1.305+Math.abs(Math.sin(now/700))*.012};
+      g.userData.tick=now=>{const a=window.__rt!=null?window.__rt:(now/1000)%4;const o=a>=0&&a<.6?Math.sin(a/.6*Math.PI):0;jaw.rotation.z=-.55*o;hd.rotation.z=.25*o+Math.sin(now/700)*.04;tl.rotation.y=Math.sin(now/520)*.22;rp.position.y=1.305+Math.abs(Math.sin(now/700))*.012};
     }
     if(kind==="manutd"){
       // Manchester United: červený vagon, šála nad gaučem, dres s 7 na zdi, míč a vlajka (bez znaku klubu)
