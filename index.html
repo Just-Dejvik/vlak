@@ -667,8 +667,9 @@ const Game=(()=>{
   scene.fog=new THREE.Fog(0xd6ecf6,80,280);
   const camera=new THREE.PerspectiveCamera(48,1,.1,900);
 
-  const WL=12,GAP=.9,STEP=WL+GAP;
-  const wagonX=n=>n<=0?3.4:-(n-1)*STEP-WL/2-GAP;
+  const WL=12,GAP=.9,STEP=WL+GAP,LOUNGE=-1;
+  const LX=-WL/2-GAP;   // společenský vagón (herna) hned za lokomotivou
+  const wagonX=n=>n===LOUNGE?LX:n<=0?3.4:-n*STEP-WL/2-GAP;
   let N=1;
 
   const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8,metalness:.05,flatShading:true});
@@ -948,6 +949,7 @@ const Game=(()=>{
   const plateTex=canvasTex(256,64,(g,w,h)=>{g.fillStyle="#7a2a1c";g.fillRect(0,0,w,h);g.strokeStyle="#c9973f";g.lineWidth=5;g.strokeRect(4,4,w-8,h-8);g.fillStyle="#ffe2b0";g.font="600 34px IBM Plex Mono, monospace";g.textAlign="center";g.textBaseline="middle";g.fillText("VF 001",w/2,h/2+2)});
   loco.add(mesh(new THREE.PlaneGeometry(1.9,.48),new THREE.MeshBasicMaterial({map:plateTex}),3.6,2.2,1.52));
   loco.position.x=-.4;
+
   /* ---------- CÍLE: dominanta města za vlakem, když na výhybce stojí ---------- */
   const lmFar=new THREE.Group(),lmNear=new THREE.Group();scene.add(lmFar,lmNear);
   const stationSign=new THREE.Group();stationSign.visible=false;scene.add(stationSign);
@@ -1131,6 +1133,44 @@ const Game=(()=>{
   }
   const slots=Array.from({length:POOL},(_,k)=>makeSlot(k));
   const castAll=o=>o.traverse(m=>{if(!m.isMesh||m.material.transparent||m.geometry.type==="PlaneGeometry")return;if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const sc=Math.max(m.scale.x,m.scale.y,m.scale.z);if(m.geometry.boundingSphere.radius*sc>.35)m.castShadow=true});
+  /* ---------- SPOLEČENSKÝ VAGÓN: herna (vyhrálo hlasování v komentářích) ---------- */
+  const lounge=new THREE.Group();lounge.position.x=LX;scene.add(lounge);const loungeFront=new THREE.Group();lounge.add(loungeFront);
+  {const L=lounge,F=1.305;const glow=(c,k=.35)=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:k,roughness:.6});
+   const body=new THREE.MeshStandardMaterial({color:0x2b2456,roughness:.5,metalness:.15});
+   L.add(mesh(box(WL,.35,3),underMat,0,1.12,0));L.add(mesh(box(WL,2.95,.12),body,0,2.68,-1.44));
+   L.add(mesh(box(.14,2.95,3),body,-WL/2+.07,2.68,0),mesh(box(.14,2.95,3),body,WL/2-.07,2.68,0));
+   L.add(mesh(ROOF_GEO,roofMat,0,4.1,0));L.add(mesh(box(WL-1.6,.2,1.05),roofMat,0,4.78,0));L.add(new THREE.Mesh(ROOFDET_GEO,roofMat));
+   L.add(new THREE.Mesh(UNDER_GEO,underMat));L.add(new THREE.Mesh(WBRASS_GEO,brassMat));
+   for(const bx of [-WL/2+2.3,WL/2-2.3])for(const o of [-.75,.75]){const w=new THREE.Mesh(cyl(.48,.48,.2,24),[wheelMat,wagonFaceMat,wagonFaceMat]);w.rotation.x=Math.PI/2;w.position.set(bx+o,.53,1.22);L.add(w)}
+   L.add(mesh(box(GAP+.2,.22,.4),underMat,WL/2+GAP/2,1.0,0));
+   // přední stěna: dole plech s nápisem, nahoře velké prosklení, ať je do herny vidět
+   loungeFront.add(mesh(box(WL,1.3,.12),body,0,1.9,1.44));loungeFront.add(mesh(box(WL,.55,.12),body,0,3.87,1.44));
+   const nameT=canvasTex(1024,128,(g,w,h)=>{g.fillStyle="#2b2456";g.fillRect(0,0,w,h);g.strokeStyle="#c9973f";g.lineWidth=6;g.strokeRect(8,8,w-16,h-16);g.fillStyle="#ffd27a";g.font="800 64px 'Big Shoulders Display','Arial Black',sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText("SPOLEČENSKÝ VAGON · HERNA",w/2,h/2+3)});
+   loungeFront.add(mesh(new THREE.PlaneGeometry(WL-.3,1.1),new THREE.MeshBasicMaterial({map:nameT}),0,1.9,1.505));
+   loungeFront.add(mesh(box(WL,.07,.05),brassMat,0,2.5,1.52));loungeFront.add(mesh(box(WL+.12,.09,.16),roofMat,0,4.12,1.5));loungeFront.add(mesh(box(WL,.16,.14),underMat,0,1.27,1.5));
+   const glass=new THREE.MeshStandardMaterial({color:0xbfe6ff,roughness:.05,metalness:.2,transparent:true,opacity:.16,depthWrite:false});
+   loungeFront.add(mesh(new THREE.PlaneGeometry(WL-.3,1.05),glass,0,3.07,1.46));for(let i=0;i<=4;i++)loungeFront.add(mesh(box(.12,1.05,.14),brassMat,-WL/2+.15+i*(WL-.3)/4,3.07,1.46));
+   // uvnitř
+   const carpet=canvasTex(256,64,(g,w,h)=>{g.fillStyle="#3b2160";g.fillRect(0,0,w,h);g.fillStyle="#4c2a7a";for(let i=0;i<w;i+=16)for(let j=0;j<h;j+=16)if((i+j)/16%2)g.fillRect(i,j,16,16)});carpet.wrapS=carpet.wrapT=THREE.RepeatWrapping;carpet.repeat.set(6,1.5);
+   const fl=mesh(new THREE.PlaneGeometry(WL-.3,2.8),new THREE.MeshStandardMaterial({map:carpet,roughness:1}),0,F,0);fl.rotation.x=-Math.PI/2;L.add(fl);
+   L.add(mesh(new THREE.PlaneGeometry(WL-.3,2.85),glow(0x1f2a48,.25),0,2.68,-1.375));
+   const wood=M(0x5a3420),felt=glow(0x1f8a52,.3);
+   const pt=new THREE.Group();pt.position.set(-1.9,0,-.1);L.add(pt);
+   pt.add(mesh(box(3.0,.16,1.6),wood,0,F+.95,0));pt.add(mesh(box(2.7,.05,1.3),felt,0,F+1.05,0));for(const [x,z] of [[-1.3,-.6],[1.3,-.6],[-1.3,.6],[1.3,.6]])pt.add(mesh(box(.18,.9,.18),wood,x,F+.45,z));
+   [0xf2f2f2,0xf2c230,0x2a5ad9,0xd9342b,0x7a3bb5,0xf07a1f,0x2f9a4a,0x8a1f1f,0x111111].forEach((c,i)=>{const r=i?Math.floor((i-1)/3):0;pt.add(mesh(sph(.075,12,8),glow(c,.2),i?.55+r*.14:-.75,F+1.15,i?((i-1)%3-1)*.16+r*.02:0))});
+   const cue=mesh(cyl(.025,.04,2.4,8),M(0xd8b07a),-1.9,F+1.25,.2);cue.rotation.z=Math.PI/2-.12;cue.rotation.y=.25;pt.add(cue);
+   pt.add(mesh(box(.8,.08,.5),new THREE.MeshBasicMaterial({color:0xfff1b0}),0,F+2.45,0));
+   const fb=new THREE.Group();fb.position.set(2.1,0,0);L.add(fb);
+   fb.add(mesh(box(1.9,.32,1.0),glow(0x2a3f7a,.2),0,F+1.0,0));fb.add(mesh(box(1.75,.02,.85),felt,0,F+1.17,0));for(const [x,z] of [[-.8,-.4],[.8,-.4],[-.8,.4],[.8,.4]])fb.add(mesh(box(.12,.85,.12),M(0x1e2a4a),x,F+.42,z));
+   for(let k=0;k<6;k++){const x=-.75+k*.3;const rod=mesh(cyl(.02,.02,1.6,6),brassMat,x,F+1.22,0);rod.rotation.x=Math.PI/2;fb.add(rod);for(let q=0;q<3;q++)fb.add(mesh(box(.07,.2,.07),glow(k%2?0xd9342b:0xf2f2f2,.2),x,F+1.16,-.25+q*.25))}
+   const dt=canvasTex(256,256,(c,W)=>{const cx=W/2;[[120,"#111"],[104,"#e8dcc0"],[92,"#d9342b"],[80,"#111"],[62,"#e8dcc0"],[48,"#2f9a4a"],[36,"#111"],[18,"#2f9a4a"],[8,"#d9342b"]].forEach(([r,col])=>{c.fillStyle=col;c.beginPath();c.arc(cx,cx,r,0,7);c.fill()})});
+   L.add(mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({map:dt}),4.65,F+1.65,-1.36));
+   for(const x of [-5.25,-4.3]){const ar=new THREE.Group();ar.position.set(x,0,-.85);L.add(ar);ar.add(mesh(box(.85,2.15,.75),glow(x<-5?0x7a2ad9:0xd92a7a,.25),0,F+1.07,0));ar.add(mesh(new THREE.PlaneGeometry(.66,.5),new THREE.MeshBasicMaterial({color:x<-5?0x36f2ff:0xffe23a}),0,F+1.55,.38));ar.add(mesh(box(.85,.12,.4),M(0x1a1a2a),0,F+1.0,.45))}
+   const neon=canvasTex(512,128,(g,w,h)=>{g.clearRect(0,0,w,h);g.font="900 96px 'Big Shoulders Display','Arial Black',sans-serif";g.textAlign="center";g.textBaseline="middle";g.shadowColor="#ff2bd6";g.shadowBlur=24;g.fillStyle="#ff6ae6";g.fillText("HERNA",w/2,h/2+4);g.fillText("HERNA",w/2,h/2+4)});
+   L.add(mesh(new THREE.PlaneGeometry(2.6,.65),new THREE.MeshBasicMaterial({map:neon,transparent:true,depthWrite:false}),.4,F+2.25,-1.34));
+   // neonový nápis na střeše
+   const roofSign=mesh(new THREE.PlaneGeometry(4.2,1.05),new THREE.MeshBasicMaterial({map:neon,transparent:true,depthWrite:false,side:THREE.DoubleSide}),0,5.55,0);L.add(roofSign);L.add(mesh(box(4.3,.12,.12),roofMat,0,4.98,0));for(const x of [-1.8,1.8])L.add(mesh(box(.08,.6,.08),roofMat,x,5.2,0));
+   castAll(L)}
   slots.forEach(s=>castAll(s.g));castAll(loco);
   function drawPlate(s,n,sp){const g=s.plate.c.getContext("2d");g.clearRect(0,0,256,64);g.fillStyle=sp?"#e8b45a":"#d9c79c";g.fillRect(6,8,244,48);g.fillStyle="#2a2116";g.font="600 30px IBM Plex Mono, monospace";g.textAlign="center";g.textBaseline="middle";g.fillText("№ "+n.toLocaleString("cs-CZ"),128,33);s.plate.t.needsUpdate=true}
   function drawSign(s,name){const c=s.signC.c,g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);g.fillStyle="#e8b45a";g.fillRect(10,10,c.width-20,c.height-20);g.fillStyle="#2a1a08";g.font="900 46px 'Big Shoulders Display', 'Arial Narrow', sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(name.toUpperCase(),c.width/2,c.height/2+2,c.width-50);s.signC.t.needsUpdate=true}
@@ -1417,11 +1457,11 @@ const Game=(()=>{
     const e=zz*zz*(3-2*zz);
     return{p:cp.map((v,i)=>v+(fp[i]-v)*e),l:cl.map((v,i)=>v+(fl[i]-v)*e)};
   }
-  function nearestWagon(x){if(x>-(GAP+WL*.3))return 0;return Math.max(1,Math.min(N,Math.round((-x-WL/2-GAP)/STEP)+1))}
-  function flyTo(n,zEnd=0){rescueCam=false;avalCam=false;if(zEnd<.5)hideHint();n=Math.max(0,Math.min(N,n));const x1=wagonX(n);
+  function nearestWagon(x){if(x>-(GAP+WL*.3))return 0;if(x>LX-STEP/2)return LOUNGE;return Math.max(1,Math.min(N,Math.round((-x-WL/2-GAP)/STEP)))}
+  function flyTo(n,zEnd=0){rescueCam=false;avalCam=false;if(zEnd<.5)hideHint();n=n===LOUNGE?LOUNGE:Math.max(0,Math.min(N,n));const x1=wagonX(n);
     if(reduce){cx=tx=x1;z=tz=zEnd;fly=null;return}
     const dist=Math.abs(x1-cx);fly={x0:cx,x1,z0:z,z1:zEnd,t:0,dur:Math.min(3.4,.9+Math.log10(1+dist)*.75),bump:Math.min(.9,dist/90)}}
-  function zoomTo(v){fly=null;tz=Math.max(0,Math.min(1,v));if(reduce)z=tz;if(tz<.5)tx=wagonX(Math.max(1,nearestWagon(tx)))}
+  function zoomTo(v){fly=null;tz=Math.max(0,Math.min(1,v));if(reduce)z=tz;if(tz<.5){const n=nearestWagon(tx);tx=n===LOUNGE?LX:wagonX(Math.max(1,n))}}
 
   /* ---------- INPUT ---------- */
   const ptrs=new Map();let pinch0=0,z0=0,moved=0,lastT=0;
@@ -1438,8 +1478,10 @@ const Game=(()=>{
   let wheelT=0;
   canvas.addEventListener("wheel",e=>{e.preventDefault();if(ovOn){ovIdle=0;ovTDist=Math.max(60,Math.min(ovR*4,ovTDist*Math.exp(e.deltaY*.0015)));return}hideHint();fly=null;if(Math.abs(e.deltaX)>Math.abs(e.deltaY))tx=clampX(tx+e.deltaX*(.02+z*.06));else{tz=Math.max(0,Math.min(1,tz+e.deltaY*.0012));clearTimeout(wheelT);wheelT=setTimeout(()=>{if(tz<.5)snap()},180)}},{passive:false});
   canvas.tabIndex=0;
-  canvas.addEventListener("keydown",e=>{const n=nearestWagon(tx);if(e.key==="ArrowLeft"){flyTo(n+1,tz);e.preventDefault()}if(e.key==="ArrowRight"){flyTo(n-1,tz);e.preventDefault()}if(e.key==="+"||e.key==="=")zoomTo(0);if(e.key==="-")zoomTo(1)});
-  function snap(){const n=nearestWagon(tx);tx=wagonX(n===0?0:n)}
+  canvas.addEventListener("keydown",e=>{const n=nearestWagon(tx);if(e.key==="ArrowLeft"){flyTo(nextBack(n),tz);e.preventDefault()}if(e.key==="ArrowRight"){flyTo(nextFront(n),tz);e.preventDefault()}if(e.key==="+"||e.key==="=")zoomTo(0);if(e.key==="-")zoomTo(1)});
+  function nextBack(n){return n===0?LOUNGE:n===LOUNGE?1:n+1}
+  function nextFront(n){return n===1?LOUNGE:n===LOUNGE?0:Math.max(0,n-1)}
+  function snap(){const n=nearestWagon(tx);tx=wagonX(n)}
   const ray=new THREE.Raycaster(),v2=new THREE.Vector2();
   function tap(x,y){const r=canvas.getBoundingClientRect();v2.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);ray.setFromCamera(v2,camera);
     const hits=ray.intersectObjects(pickables,false).filter(h=>h.object.userData.slot.g.visible&&h.object.parent.visible);
@@ -1503,10 +1545,11 @@ const Game=(()=>{
     if(!reduce)for(const sl of slots)if(sl.barca.visible&&sl.g.visible){const u=sl.barcaTop.userData;u.ball.rotation.y=now/700;u.ball.position.y=.95+Math.abs(Math.sin(now/380))*.18;u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/260+i)*.35;f.scale.x=1-Math.abs(Math.sin(now/330+i))*.12})}
     if(!reduce)for(const sl of slots)if(sl.paris.visible&&sl.g.visible){const f=sl.eiffel.userData.flag;f.rotation.y=Math.sin(now/260)*.35;f.scale.x=1-Math.abs(Math.sin(now/330))*.12}
     if(!reduce)for(const sl of slots)if(sl.gold&&sl.g.visible)for(const sp of sl.sparks.children){const v=Math.max(0,Math.sin(now/1000*sp.userData.sp+sp.userData.ph));sp.material.opacity=Math.pow(v,10);sp.scale.setScalar(.25+.55*Math.pow(v,4))}
-    const focusN=z<.5&&center>0?center:(z<.5?0:-1);
+    const focusN=z<.5&&center>0?center:(z<.5?(center===LOUNGE?-3:0):-1);   // -3 = přiblížená herna
     if(focusN!==lastFocus){for(const s of slots)s.front.visible=true;
       if(focusN>0){fillInterior(focusN);const s=slots[focusN%POOL];if(s.n===focusN)s.front.visible=false;warm.intensity=.9}
-      else{interior.visible=false;warm.intensity=0}
+      else{interior.visible=false;warm.intensity=focusN===-3?.9:0;if(focusN===-3)warm.position.set(LX+1.2,2.9,.6)}
+      loungeFront.visible=focusN!==-3;
       lastFocus=focusN;onFocus.forEach(f=>f(focusN,center))}
     const pose=camPose(cx,z);camera.position.set(pose.p[0]+TSH,pose.p[1],pose.p[2]);camera.lookAt(pose.l[0]+TSH,pose.l[1],pose.l[2]);
     {const sh=AVm.show,e=avalEv();
@@ -1575,7 +1618,7 @@ const Game=(()=>{
     for(const s of slots)if(s.hero.visible){const r=now/260;s.beams.forEach((b,i)=>b.rotation.y=r+i*1.4)}
     if(!reduce)for(const c of clouds){c.sp.position.x+=c.v*dt;if(c.sp.position.x>520)c.sp.position.x-=1040}
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
-    const near=Math.abs(cx)<170;loco.visible=near;
+    const near=Math.abs(cx)<170;loco.visible=near;lounge.visible=near;
     if(near){for(const w of locoWheels)w.m.rotation.z=-travel/w.r;const a=-travel/1.05;const px=9.8+Math.cos(a)*.5,py=1.1+Math.sin(a)*.5;rod.position.set(px,py,1.5);const dy=1.55-py,cxh=px+Math.sqrt(9-dy*dy);mainRod.position.set((px+cxh)/2,(py+1.55)/2,1.6);mainRod.rotation.z=Math.atan2(dy,cxh-px);cross.position.x=cxh;pRod.position.x=cxh+.7}
     {const mv=Math.abs(travel-(steamC.lt??travel));steamC.lt=travel;for(const p of steamC){if(!near||reduce||mv<.002){p.s.visible=false;continue}p.s.visible=true;p.age+=dt;if(p.age>p.life)p.age-=p.life;const u=p.age/p.life,side=(p.s.id%2)?1:-1;
       p.s.position.set(loco.position.x+14.6-u*3.2,.75+u*.9,side*(1.75+u*1.4));const sc=.7+u*2.4;p.s.scale.set(sc,sc*.8,1);p.s.material.opacity=.5*(1-u)*Math.min(1,u*6)}}
@@ -1621,7 +1664,7 @@ const Game=(()=>{
     refreshWagon(){lastFocus=-2;lastCenter=null;for(const s of slots)s.n=-1},
     focus:()=>lastFocus,
     get zoom(){return tz},
-    center:()=>nearestWagon(tx),
+    center:()=>nearestWagon(tx),nextBack,nextFront,lounge(z0=0){flyTo(LOUNGE,z0)},
     onFocus(f){onFocus.push(f)},
     get N(){return N}
   };
@@ -1648,6 +1691,7 @@ function setCtx(focusN,center){
   const sp=specialsMap();const zb=$("#zoomBtn"),ico=$("#zoomIco");
   if(focusN>0){const occ=occupant(focusN);$("#ctxA").textContent=`Vagón № ${fmt(focusN)} z ${fmt(wagonCount())}`+(sp.has(focusN)?` · ${sp.get(focusN)}`:"");
     $("#ctxB").innerHTML=occ.nick?(occ.me?`<em>Ty</em> · @${esc(occ.nick)}`:`@${esc(occ.nick)}`):(!ONLINE||HIDDEN.has(focusN)?"Skrytý nick":(RECOVERING?"Čeká na návrat":"Volný vagón"));zb.setAttribute("aria-label","Pohled zvenku");ico.innerHTML=ICO_OUT}
+  else if(focusN===-3||center===-1){$("#ctxA").textContent="Společenský vagon";$("#ctxB").textContent="Herna";zb.setAttribute("aria-label",focusN===-3?"Pohled zvenku":"Nahlédnout dovnitř");ico.innerHTML=focusN===-3?ICO_OUT:ICO_IN}
   else if(focusN===0||center===0){$("#ctxA").textContent="Lokomotiva VF 001";$("#ctxB").textContent="Táhne celý vlak";zb.setAttribute("aria-label","Nahlédnout dovnitř");ico.innerHTML=ICO_IN}
   else{$("#ctxA").textContent="Pohled na vlak";$("#ctxB").innerHTML=`Vagóny kolem <em>№ ${fmt(center)}</em>`;zb.setAttribute("aria-label","Nahlédnout dovnitř");ico.innerHTML=ICO_IN}
 }
@@ -1659,9 +1703,9 @@ $("#allBtn").onclick=()=>{if(!Game.ok)return;Game.setOverview(!Game.overview())}
 if(Game.ok)Game.onOverview(on=>{document.body.classList.toggle("ov-on",on);$("#allL").textContent=on?" Zpět k vlaku":" Celý vlak";$("#allBtn").setAttribute("aria-label",on?"Zpět k vlaku":"Celý vlak shora");
   if(on){const n=wagonCount();$("#ctxA").textContent="Takhle dlouhý je náš vlak";$("#ctxB").innerHTML=`<em>${fmt(n)}</em> vagónů · ${kmFmt(n)} km`;
     const c=$("#ovCapN");if(c)c.innerHTML=`${fmt(n)} vagónů × 25 m = <b style="display:inline;font:inherit;color:#ffd23f">${kmFmt(n)} km</b><br>Ve skutečnosti jede rovně dál, tady se jen vlní, ať se vejde.`}});
-$("#zoomBtn").onclick=()=>{if(!Game.ok)return;if(Game.focus()>0)Game.zoomTo(1);else{const c=Game.center();Game.flyTo(Math.max(1,c),0)}};
-$("#prevW").onclick=()=>{const c=Game.center();Game.flyTo(c+1,Game.focus()>0?0:Game.zoom)};
-$("#nextW").onclick=()=>{const c=Game.center();Game.flyTo(c-1,c-1<1?.6:(Game.focus()>0?0:Game.zoom))};
+$("#zoomBtn").onclick=()=>{if(!Game.ok)return;if(Game.focus()>0)Game.zoomTo(1);else{const c=Game.center();if(c===-1)Game.flyTo(-1,Game.focus()===-3?.75:0);else Game.flyTo(Math.max(1,c),0)}};
+$("#prevW").onclick=()=>{const c=Game.center();const n=Game.nextBack(c);Game.flyTo(n,n>0&&Game.focus()>0?0:Game.zoom)};
+$("#nextW").onclick=()=>{const c=Game.center();const n=Game.nextFront(c);Game.flyTo(n,n<1?.6:(Game.focus()>0?0:Game.zoom))};
 
 /* ================= BOARDING ================= */
 const isPhone=()=>matchMedia("(max-width:640px)").matches;
