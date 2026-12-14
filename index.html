@@ -581,7 +581,7 @@ function genitive(id){const m={pardubice:"Pardubic",kolin:"Kolína",praha:"Prahy
 function loadMy(){try{const s=lsGet(MYKEY);myTicket=s?JSON.parse(s):null}catch(e){myTicket=null}}
 function saveMy(){if(myTicket)lsSet(MYKEY,JSON.stringify(myTicket));else lsDel(MYKEY)}
 // dárky přidělené natrvalo podle nicku (navíc k těm ze Správy)
-const NICK_EXTRAS={"v.hackl_":["barca"],"denis_.v15":["mtb"],"x.flaj.x":["club"]};
+const NICK_EXTRAS={"s1pankk":["diamond"],"v.hackl_":["barca"],"denis_.v15":["mtb"],"x.flaj.x":["club"]};
 function occupant(n){const o=occupant0(n);const add=o.nick&&NICK_EXTRAS[String(o.nick).toLowerCase()];if(add){const xs=new Set(o.extras||[]);add.forEach(k=>xs.add(k));o.extras=[...xs]}return o}
 function occupant0(n){
   if(myTicket&&+myTicket.wagon===n){const e=ONLINE?ROSTER_MAP.get(n):null;return{nick:myTicket.nick,me:true,public:myTicket.public,avatar:myTicket.avatar||seededAvatar(hashStr(myTicket.nick)),extras:myTicket.extras||(e&&e[3])||[]}}
@@ -757,6 +757,24 @@ const Game=(()=>{
   /* Klub vagón: černý lak, neonové pruhy, nápis CLUB */
   const clubBodyMat=paint(0x121218,{roughness:.22,metalness:.5}),clubUpMat=paint(0x2a1640,{roughness:.3,metalness:.3});
   const neonPink=new THREE.MeshBasicMaterial({color:0xff3fb4}),neonCyan=new THREE.MeshBasicMaterial({color:0x3ff2ff});
+  /* DIAMANTOVÝ VAGON: výjimečný vagon pro pasažéra číslo 3000 */
+  const diaBodyMat=paint(0x0c1a44,{roughness:.16,metalness:.55}),diaUpMat=paint(0xf1f4fa,{roughness:.22,metalness:.3}),diaRoofMat=paint(0xb9c4d6,{roughness:.2,metalness:.7});
+  const diaTrim=new THREE.MeshStandardMaterial({color:0xffcf4a,roughness:.25,metalness:.9,envMap:goldEnv,envMapIntensity:1.2,emissive:0x3a2600,emissiveIntensity:.3});
+  const diaGem=new THREE.MeshStandardMaterial({color:0xcff6ff,emissive:0x5fd8ff,emissiveIntensity:.55,roughness:.04,metalness:.35,envMap:trainEnv,envMapIntensity:1.6,flatShading:true,transparent:true,opacity:.93});
+  const diaGlow=new THREE.MeshBasicMaterial({color:0x9fefff,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false});
+  const diaPanelMat=new THREE.MeshBasicMaterial({map:canvasTex(2048,214,(g,w,h)=>{g.fillStyle="#0c1a44";g.fillRect(0,0,w,h);
+    g.strokeStyle="rgba(255,207,74,.28)";g.lineWidth=3;for(let x=-h;x<w+h;x+=107){g.beginPath();g.moveTo(x,0);g.lineTo(x+h,h);g.stroke();g.beginPath();g.moveTo(x+h,0);g.lineTo(x,h);g.stroke()}
+    g.strokeStyle="#ffcf4a";g.lineWidth=7;g.strokeRect(10,10,w-20,h-20);g.lineWidth=2.5;g.strokeRect(26,26,w-52,h-52);
+    g.fillStyle="#ffdf7a";g.font="900 104px 'Big Shoulders Display','Arial Black',sans-serif";g.textBaseline="middle";g.shadowColor="rgba(120,230,255,.9)";g.shadowBlur=18;
+    g.textAlign="center";g.fillText("DIAMANTOVÝ",w*.23,h/2+5);g.fillText("VAGON",w*.79,h/2+5);
+    const gem=(cx)=>{g.shadowBlur=22;g.fillStyle="#bff4ff";g.beginPath();g.moveTo(cx-30,h/2-14);g.lineTo(cx-16,h/2-34);g.lineTo(cx+16,h/2-34);g.lineTo(cx+30,h/2-14);g.lineTo(cx,h/2+36);g.closePath();g.fill()};gem(w*.42);gem(w*.6)})});
+  const diaPlateMat=new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,"#ffe58a");gr.addColorStop(.5,"#e0a520");gr.addColorStop(1,"#ffd45a");g.fillStyle=gr;g.beginPath();g.roundRect(6,6,w-12,h-12,28);g.fill();
+    g.fillStyle="#0c1a44";g.beginPath();g.roundRect(22,22,w-44,h-44,18);g.fill();g.fillStyle="#ffdf7a";g.textAlign="center";g.textBaseline="middle";g.font="700 36px 'IBM Plex Mono',monospace";g.fillText("PASAŽÉR",w/2,72);
+    g.font="900 112px 'Big Shoulders Display','Arial Black',sans-serif";g.shadowColor="rgba(120,230,255,.9)";g.shadowBlur=16;g.fillText("3 000",w/2,160)})});
+  const diaCarpetMat=new THREE.MeshStandardMaterial({map:canvasTex(64,256,(g,w,h)=>{g.fillStyle="#b3141f";g.fillRect(0,0,w,h);g.fillStyle="#e0a520";g.fillRect(0,0,5,h);g.fillRect(w-5,0,5,h);g.fillStyle="rgba(0,0,0,.08)";for(let y=0;y<h;y+=8)g.fillRect(0,y,w,3)}),roughness:.95});
+  function makeDiamond(){const gr=new THREE.Group();const crown=new THREE.Mesh(cyl(.62,.95,.38,10),diaGem);crown.position.y=.19;const table=new THREE.Mesh(cyl(.62,.62,.02,10),diaGem);table.position.y=.39;const pav=new THREE.Mesh(cone(.95,1.15,10),diaGem);pav.rotation.x=Math.PI;pav.position.y=-.575;gr.add(crown,table,pav);
+    const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0x9fefff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.75}));halo.scale.setScalar(4.2);gr.add(halo);gr.userData.halo=halo;return gr}
+
   const clubPanelMat=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvasTex(2048,214,(g,w,h)=>{g.fillStyle="#0d0d14";g.fillRect(0,0,w,h);
     const glow=(c,b)=>{g.shadowColor=c;g.shadowBlur=b};g.lineWidth=8;glow("#ff3fb4",30);g.strokeStyle="#ff7fd0";g.strokeRect(14,14,w-28,h-28);
     g.font="900 150px 'Big Shoulders Display','Arial Black',sans-serif";g.textAlign="center";g.textBaseline="middle";glow("#3ff2ff",40);g.fillStyle="#bffaff";g.fillText("CLUB",w*.22,h/2+8);g.fillText("CLUB",w*.78,h/2+8);
@@ -1133,6 +1151,15 @@ const Game=(()=>{
     s.club=new THREE.Group();s.club.visible=false;g.add(s.club);s.clubFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),clubPanelMat,0,1.9,1.507);s.clubFront.visible=false;s.front.add(s.clubFront);
     s.clubNeon=new THREE.Group();s.clubNeon.visible=false;s.front.add(s.clubNeon);for(const [y,m] of [[4.16,neonPink],[2.55,neonCyan],[1.2,neonPink]]){s.clubNeon.add(mesh(box(WL+.05,.07,.07),m,0,y,1.56))}for(const x of [-WL/2+.05,WL/2-.05])s.clubNeon.add(mesh(box(.07,2.9,.07),neonCyan,x,2.68,1.56));
     s.barca=new THREE.Group();s.barca.visible=false;g.add(s.barca);{s.barcaFront=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,1.507);s.barcaFront.visible=false;s.front.add(s.barcaFront);const bk=mesh(new THREE.PlaneGeometry(WL-.2,1.25),barcaPanelMat,0,1.9,-1.507);bk.rotation.y=Math.PI;s.barca.add(bk);const e=makeBarcaTop();e.position.set(0,4.86,0);s.barca.add(e);s.barcaTop=e}
+    s.dia=new THREE.Group();s.dia.visible=false;g.add(s.dia);s.diaFront=new THREE.Group();s.diaFront.visible=false;s.front.add(s.diaFront);
+    {s.diaFront.add(mesh(new THREE.PlaneGeometry(WL-.2,1.25),diaPanelMat,0,1.9,1.507));s.diaFront.add(mesh(new THREE.PlaneGeometry(1.7,.85),diaPlateMat,0,1.9,1.53));
+     for(const y of [1.24,2.53,4.16])s.diaFront.add(mesh(box(WL+.06,.08,.08),diaTrim,0,y,1.55));for(const x of [-WL/2+.04,WL/2-.04])s.diaFront.add(mesh(box(.09,2.95,.09),diaTrim,x,2.68,1.55));
+     const bk=mesh(new THREE.PlaneGeometry(WL-.2,1.25),diaPanelMat,0,1.9,-1.507);bk.rotation.y=Math.PI;s.dia.add(bk);
+     s.dia.add(mesh(cyl(.5,.7,.3,10),diaTrim,0,5.0,0));s.dia.add(mesh(cyl(.12,.16,.7,8),diaTrim,0,5.45,0));const d=makeDiamond();d.position.set(0,6.95,0);s.dia.add(d);s.diaGem=d;
+     for(const x of [-3.6,3.6]){s.dia.add(mesh(cyl(.07,.07,1.1,8),diaTrim,x,5.4,0));const sd=makeDiamond();sd.scale.setScalar(.42);sd.position.set(x,6.25,0);sd.userData.halo.scale.setScalar(2.2);s.dia.add(sd);d.userData.small=(d.userData.small||[]).concat(sd)}
+     const cp=mesh(new THREE.PlaneGeometry(3.0,3.2),diaCarpetMat,0,.06,4.0);cp.rotation.x=-Math.PI/2;cp.receiveShadow=true;s.dia.add(cp);
+     for(const sx of [-1.75,1.75]){for(const z of [2.6,3.9,5.2]){s.dia.add(mesh(cyl(.06,.06,1.0,8),diaTrim,sx,.55,z));s.dia.add(mesh(sph(.1,10,8),diaTrim,sx,1.08,z))}
+       for(const z0 of [2.6,3.9]){const rope=new THREE.Mesh(new THREE.TorusGeometry(.65,.045,6,16,Math.PI),M(0xa3101b));rope.rotation.set(0,Math.PI/2,Math.PI);rope.position.set(sx,.95,z0+.65);rope.scale.y=.32;s.dia.add(rope)}}}
     s.sparks=new THREE.Group();s.sparks.visible=false;g.add(s.sparks);
     for(let i=0;i<9;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));sp.position.set(-WL/2+.6+Math.random()*(WL-1.2),1.4+Math.random()*3.1,1.6);sp.scale.setScalar(.5);sp.userData.ph=Math.random()*6.28;sp.userData.sp=1.5+Math.random()*2;s.sparks.add(sp)}
     for(const m of [s.back,s.fLow,s.fUp,s.roof,...s.pillars,...s.wins]){m.userData.slot=s;pickables.push(m)}
@@ -1184,10 +1211,10 @@ const Game=(()=>{
   function configure(s,n){
     s.n=n;s.g.visible=true;s.g.position.x=wagonX(n);
     const sp=specialsMap().get(n);const r=rng(n*2654435761);
-    const gold=isGold(n);s.gold=gold;const bm0=sp?specialMat:bodyMats[Math.floor(r()*bodyMats.length)];const bm=gold?goldMat:bm0;s.baseMat=bm0;
-    const bc=!gold&&hasExtra(n,"barca"),cl=!gold&&!bc&&hasExtra(n,"club");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=bc?barcaBodyMat:cl?clubBodyMat:bm;const up=gold?goldMat:bc?barcaRoofMat:cl?clubUpMat:creamMat;s.club.visible=s.clubFront.visible=s.clubNeon.visible=cl;{let hn=null;try{hn=occupant(n).nick}catch{}const hh=isHero(hn);s.hero.visible=s.heroMedal.visible=hh}for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&!cl&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:bc?barcaRoofMat:cl?clubBodyMat:roofMat;s.sparks.visible=gold;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
+    const dm=!isGold(n)&&hasExtra(n,"diamond");const gold=isGold(n);s.gold=gold;const bm0=sp?specialMat:bodyMats[Math.floor(r()*bodyMats.length)];const bm=gold?goldMat:bm0;s.baseMat=bm0;
+    const bc=!gold&&hasExtra(n,"barca"),cl=!gold&&!bc&&hasExtra(n,"club");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=dm?diaBodyMat:bc?barcaBodyMat:cl?clubBodyMat:bm;const up=gold?goldMat:dm?diaUpMat:bc?barcaRoofMat:cl?clubUpMat:creamMat;s.dia.visible=s.diaFront.visible=dm;s.club.visible=s.clubFront.visible=s.clubNeon.visible=cl;{let hn=null;try{hn=occupant(n).nick}catch{}const hh=isHero(hn);s.hero.visible=s.heroMedal.visible=hh}for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&!cl&&!dm&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:dm?diaRoofMat:bc?barcaRoofMat:cl?clubBodyMat:roofMat;s.sparks.visible=gold||dm;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
     for(const w of s.wins){w.material=r()<.86?winMats[Math.floor(r()*winMats.length)]:darkWinMat}
-    drawPlate(s,n,!!sp||gold||pw||bc||cl);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
+    drawPlate(s,n,!!sp||gold||pw||bc||cl||dm);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
     {let an=null;try{an=occupant(n).nick}catch{}const al=isAlpine(an);s.alp.visible=s.alpPlate.visible=al}
     s.snowB=-1;
   }
@@ -1205,6 +1232,8 @@ const Game=(()=>{
   const floorIn=mesh(new THREE.PlaneGeometry(WL-.3,2.8),M(0x9a6a40),0,1.305,0);floorIn.rotation.x=-Math.PI/2;interior.add(floorIn);const floorMat0=floorIn.material;
   const clubFloorMat=M(0x141018),clubSofaMat=new THREE.MeshStandardMaterial({color:0x5a1f6e,roughness:.6,flatShading:true}),clubWallMat=new THREE.MeshStandardMaterial({color:0x1b1226,roughness:.9});
   const sofaMats=[0x2f5a48,0x6b2a35,0x2b3f6b,0x5a4a2a].map(c=>M(c));
+  const diaSofaMat=new THREE.MeshStandardMaterial({color:0x9e1622,roughness:.55,flatShading:true});
+  const diaWallMat=new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(1024,256,(g,w,h)=>{g.fillStyle="#13245a";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,207,74,.35)";g.lineWidth=2;for(let x=-h;x<w+h;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x+h,h);g.stroke();g.beginPath();g.moveTo(x+h,0);g.lineTo(x,h);g.stroke()}g.fillStyle="rgba(255,223,122,.85)";for(let x=32;x<w;x+=64)for(let y=0;y<h;y+=64){g.beginPath();g.arc(x+((y/64)%2?32:0),y+32,2.5,0,7);g.fill()}})});
   const sofaParts=[mesh(box(3.4,.5,.9),sofaMats[0],0,1.58,-.85),mesh(box(3.4,1.05,.28),sofaMats[0],0,2.15,-1.2),mesh(box(.28,.8,.95),sofaMats[0],-1.75,1.75,-.85),mesh(box(.28,.8,.95),sofaMats[0],1.75,1.75,-.85)];
   sofaParts.forEach(p=>interior.add(p));
   const table=new THREE.Group();table.add(mesh(cyl(.55,.55,.07,16),M(0x4a3020),0,1.95,.45));table.add(mesh(cyl(.06,.1,.62,8),M(0x2b1d15),0,1.63,.45));table.position.x=1.05;interior.add(table);
@@ -1272,6 +1301,15 @@ const Game=(()=>{
       const turtle=new THREE.Group();turtle.add(mesh(sph(.14,10,8,Math.PI*.5),M(0x6b5a2a),0,0,0));turtle.add(mesh(sph(.05,8,6),M(0x8aa05a),.17,.03,0));for(const [x,z] of [[-.09,-.1],[.09,-.1],[-.09,.1],[.09,.1]])turtle.add(mesh(sph(.035,6,4),M(0x8aa05a),x,0,z));turtle.position.set(.3,.86,.15);g.add(turtle);
       const liz=new THREE.Group();const lm=M(0xd08a2a);const lb=mesh(box(.22,.05,.07),lm);liz.add(lb);liz.add(mesh(box(.08,.045,.06),lm,.14,.01,0));const lt=mesh(cone(.03,.22,5),lm,-.21,0,0);lt.rotation.z=Math.PI/2;liz.add(lt);for(const [x,z] of [[-.06,-.06],[.06,-.06],[-.06,.06],[.06,.06]])liz.add(mesh(box(.03,.02,.06),lm,x,-.02,z*1.2));liz.position.set(.48,1.03,-.1);liz.rotation.y=.6;g.add(liz);
       g.add(mesh(box(1.2,.06,.12),new THREE.MeshBasicMaterial({color:0xfff1c4}),0,1.57,0));
+    }
+    if(kind==="diamond"){
+      // diamantový vagon: lustr, certifikát pasažéra 3000, pohár
+      const ch=new THREE.Group();ch.position.set(-.2,0,-.1);g.add(ch);ch.add(mesh(cyl(.02,.02,.5,6),diaTrim,0,4.0,0));ch.add(mesh(new THREE.TorusGeometry(.55,.035,6,24),diaTrim,0,3.72,0).rotateX(Math.PI/2));
+      for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const c=mesh(cone(.07,.26,6),diaGem,Math.cos(a)*.55,3.52,Math.sin(a)*.55);c.rotation.x=Math.PI;ch.add(c);ch.add(mesh(sph(.06,8,6),new THREE.MeshBasicMaterial({color:0xfff3c8}),Math.cos(a)*.55,3.8,Math.sin(a)*.55))}
+      const big=makeDiamond();big.scale.setScalar(.22);big.position.y=3.35;big.userData.halo.scale.setScalar(1.4);ch.add(big);g.userData.chand=ch;
+      g.add(mesh(new THREE.PlaneGeometry(1.5,.75),diaPlateMat,-2.75,2.55,-1.35));
+      const tr=new THREE.Group();tr.position.set(1.05,1.99,.45);g.add(tr);tr.add(mesh(cyl(.12,.15,.06,12),diaTrim,0,.03,0));tr.add(mesh(cyl(.035,.035,.14,8),diaTrim,0,.13,0));tr.add(mesh(cyl(.17,.06,.24,14),diaTrim,0,.32,0));for(const sx of [-1,1]){const h=mesh(new THREE.TorusGeometry(.07,.018,6,10,Math.PI),diaTrim,sx*.18,.34,0);h.rotation.z=sx*Math.PI/2;tr.add(h)}
+      const run=mesh(new THREE.PlaneGeometry(.9,WL-1.4),diaCarpetMat,0,1.312,.95);run.rotation.x=-Math.PI/2;run.rotation.z=Math.PI/2;g.add(run);
     }
     if(kind==="club"){
       // noční klub: taneční parket, disko koule, lasery, neon, bar, DJ
@@ -1373,6 +1411,7 @@ const Game=(()=>{
     const isB=(occ.extras||[]).includes("barca");const sm0=sofaMats[Math.floor(r()*sofaMats.length)];const sm=isB?barcaSofaMat:sm0;sofaParts.forEach(p=>p.material=sm);wallIn.material=isB?barcaWallMat:wallMat0;
     plant.visible=r()<.7;shelf.visible=r()<.75;picFrame.visible=r()<.8;cases.forEach(c=>c.visible=r()<.7);
     const isC=(occ.extras||[]).includes("club");if(isC){wallIn.material=clubWallMat;sofaParts.forEach(p=>p.material=clubSofaMat);plant.visible=shelf.visible=picFrame.visible=false;cases.forEach(c=>c.visible=false)}rug.visible=!isC;floorIn.material=isC?clubFloorMat:floorMat0;warm.color.setHex(isC?0xc25bff:0xffd29a);
+    const isD=(occ.extras||[]).includes("diamond");if(isD&&!isC){wallIn.material=diaWallMat;sofaParts.forEach(p=>p.material=diaSofaMat);picFrame.visible=false;cases.forEach(c=>c.visible=false);warm.color.setHex(0xfff0d8)}
     extrasSlot.clear();extrasNow=(occ.extras||[]).map(k=>{const g=buildExtra(k);extrasSlot.add(g);return g});
     const xs=new Set(occ.extras||[]);if(xs.has("terarium"))shelf.visible=false;if(xs.has("monalisa")||xs.has("barca"))picFrame.visible=false;
     mug.visible=occ.avatar.item==="hrnek"||r()<.25;
@@ -1551,7 +1590,8 @@ const Game=(()=>{
     if(center!==lastCenter){updatePool(Math.max(1,center),false);lastCenter=center}
     if(!reduce)for(const sl of slots)if(sl.barca.visible&&sl.g.visible){const u=sl.barcaTop.userData;u.ball.rotation.y=now/700;u.ball.position.y=.95+Math.abs(Math.sin(now/380))*.18;u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/260+i)*.35;f.scale.x=1-Math.abs(Math.sin(now/330+i))*.12})}
     if(!reduce)for(const sl of slots)if(sl.paris.visible&&sl.g.visible){const f=sl.eiffel.userData.flag;f.rotation.y=Math.sin(now/260)*.35;f.scale.x=1-Math.abs(Math.sin(now/330))*.12}
-    if(!reduce)for(const sl of slots)if(sl.gold&&sl.g.visible)for(const sp of sl.sparks.children){const v=Math.max(0,Math.sin(now/1000*sp.userData.sp+sp.userData.ph));sp.material.opacity=Math.pow(v,10);sp.scale.setScalar(.25+.55*Math.pow(v,4))}
+    if(!reduce)for(const sl of slots)if(sl.dia.visible&&sl.g.visible){const d=sl.diaGem;d.rotation.y=now/900;d.position.y=6.95+Math.sin(now/600)*.12;d.userData.halo.material.opacity=.55+Math.sin(now/240)*.25;for(const q of d.userData.small)q.rotation.y=-now/700}
+    if(!reduce)for(const sl of slots)if((sl.gold||sl.dia.visible)&&sl.g.visible)for(const sp of sl.sparks.children){const v=Math.max(0,Math.sin(now/1000*sp.userData.sp+sp.userData.ph));sp.material.opacity=Math.pow(v,10);sp.scale.setScalar(.25+.55*Math.pow(v,4))}
     const focusN=z<.5&&center>0?center:(z<.5?(center===LOUNGE?-3:0):-1);   // -3 = přiblížená herna
     if(focusN!==lastFocus){for(const s of slots)s.front.visible=true;
       if(focusN>0){fillInterior(focusN);const s=slots[focusN%POOL];if(s.n===focusN)s.front.visible=false;warm.intensity=.9}
@@ -1633,6 +1673,7 @@ const Game=(()=>{
     if(driverAv&&loco.visible&&!reduce){driverAv.t+=dt;driverAv.armR.rotation.set(0,0,-2.6+Math.sin(driverAv.t*5)*.35);driverAv.head.rotation.y=Math.sin(driverAv.t*.8)*.25}
     if(av&&interior.visible){av.t+=dt;if(av.waves&&!reduce){const w=Math.sin(av.t*7)*.35;av.armR.rotation.set(0,0,-2.6+w)}av.head.rotation.y=reduce?0:Math.sin(av.t*.9)*.18}
     if(pet&&pet.tail&&!reduce)pet.tail.rotation.x=Math.sin(now/260)*.5;
+    if(interior.visible&&!reduce)for(const g of extrasNow){const c=g.userData.chand;if(c)c.rotation.y=now/4000}
     if(interior.visible&&!reduce)for(const g of extrasNow){const c=g.userData.club;if(!c)continue;c.t+=dt;const T=c.t;const cols=[0xff3fb4,0x3ff2ff,0xffe14a,0x8a5cff,0x4dff88];
       const beat=Math.floor(T*2.2);for(const q of c.tiles)q.m.color.setHex(cols[(q.i+q.j*2+beat)%5]).multiplyScalar(.55+.45*((q.i+q.j+beat)%2));
       c.ball.rotation.y=T*.9;for(const l of c.lasers){l.piv.rotation.z=Math.sin(T*1.3+l.k)*.7;l.piv.rotation.x=Math.cos(T*1.1+l.k*.7)*.5}
@@ -1872,7 +1913,7 @@ function sheetFind(el){
   <div class="card"><h3>Cestující s jízdenkou</h3><div class="chips">${list.map(([w,n])=>`<button class="chip" type="button" data-go="${w}"><b>№ ${fmt(w)}</b>@${esc(n)}</button>`).join("")||'<span class="muted">Zatím nikdo.</span>'}</div>
   <p class="fine">Vagón dostane jen ten, kdo si vyzvedne jízdenku. Follow sám o sobě vagón nepřidá.</p></div>
   ${S.specials.length?"":"<!--"}<div class="card"><h3>Speciální vagóny</h3><div class="chips">${[...S.specials].sort((a,b)=>a.wagon-b.wagon).map(s=>`<button class="chip" type="button" data-go="${s.wagon}"><b>№ ${fmt(s.wagon)}</b>${esc(s.name)}</button>`).join("")}</div></div>${S.specials.length?"":"-->"}
-  <div class="card"><h3>Společné vagony</h3><div class="chips"><button class="chip" type="button" data-go="-1"><b>Herna</b>hned za lokomotivou</button></div><p class="fine">Společné vagony jsou pro všechny cestující. Herna vyhrála hlasování v komentářích.</p></div>
+  <div class="card"><h3>Společné vagony</h3><div class="chips"><button class="chip" type="button" data-go="-1"><b>Herna</b>hned za lokomotivou</button><button class="chip" type="button" data-go="3000"><b>№ 3 000</b>Diamantový vagon</button></div><p class="fine">Společné vagony jsou pro všechny cestující. Herna vyhrála hlasování v komentářích.</p></div>
   <div class="row-f"><button class="btn" type="button" data-go="0">K lokomotivě</button><button class="btn" type="button" data-go="${wagonCount()}">Na konec vlaku</button></div>`;
   el.onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;const n=+b.dataset.go;if(n===-1){Game.lounge();if(isPhone())closeSheet();return}if(n>wagonCount()){toast("Tenhle vagón ještě není připojený");return}Game.flyTo(n,n===0?.6:0);if(isPhone())closeSheet()};
   $("#fForm").onsubmit=e=>{e.preventDefault();const q=$("#fIn").value.trim(),msg=$("#fMsg");
@@ -2665,7 +2706,7 @@ function bindIg(A){
 }
 let ADMIN_REC=null,ADMIN_COAL=null;
 let TFILTER="",RELINK=null;
-let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"],["club","Noční klub (neony, disko koule, DJ)"]];
+let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"],["club","Noční klub (neony, disko koule, DJ)"],["diamond","Diamantový vagon (diamant na střeše, červený koberec)"]];
 function ticketsCardHtml(){
   if(!ONLINE){
     return `<div class="card"><h3>Jízdenky</h3>
