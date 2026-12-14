@@ -581,7 +581,7 @@ function genitive(id){const m={pardubice:"Pardubic",kolin:"Kolína",praha:"Prahy
 function loadMy(){try{const s=lsGet(MYKEY);myTicket=s?JSON.parse(s):null}catch(e){myTicket=null}}
 function saveMy(){if(myTicket)lsSet(MYKEY,JSON.stringify(myTicket));else lsDel(MYKEY)}
 // dárky přidělené natrvalo podle nicku (navíc k těm ze Správy)
-const NICK_EXTRAS={"s1pankk":["diamond"],"v.hackl_":["barca"],"denis_.v15":["mtb"],"x.flaj.x":["club"]};
+const NICK_EXTRAS={"s1pankk":["diamond"],"paveljanosovsky":["raptor"],"pep4_j1lek.17":["manutd"],"dominika_8_0_8":["blackpink"],"simisimi580":["xmas"],"machac.matyas":["dumbbells"],"lejlus_xx":["bff"],"v.hackl_":["barca"],"denis_.v15":["mtb"],"x.flaj.x":["club"]};
 function occupant(n){const o=occupant0(n);const add=o.nick&&NICK_EXTRAS[String(o.nick).toLowerCase()];if(add){const xs=new Set(o.extras||[]);add.forEach(k=>xs.add(k));o.extras=[...xs]}return o}
 function occupant0(n){
   if(myTicket&&+myTicket.wagon===n){const e=ONLINE?ROSTER_MAP.get(n):null;return{nick:myTicket.nick,me:true,public:myTicket.public,avatar:myTicket.avatar||seededAvatar(hashStr(myTicket.nick)),extras:myTicket.extras||(e&&e[3])||[]}}
@@ -1233,6 +1233,12 @@ const Game=(()=>{
   const clubFloorMat=M(0x141018),clubSofaMat=new THREE.MeshStandardMaterial({color:0x5a1f6e,roughness:.6,flatShading:true}),clubWallMat=new THREE.MeshStandardMaterial({color:0x1b1226,roughness:.9});
   const sofaMats=[0x2f5a48,0x6b2a35,0x2b3f6b,0x5a4a2a].map(c=>M(c));
   const diaSofaMat=new THREE.MeshStandardMaterial({color:0x9e1622,roughness:.55,flatShading:true});
+  /* PLNÍME PŘÁNÍ (díl 33) */
+  const muWallMat=new THREE.MeshStandardMaterial({roughness:.85,map:canvasTex(1024,256,(g,w,h)=>{g.fillStyle="#b30f24";g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle="rgba(0,0,0,.12)";g.fillRect(x,0,32,h)}g.fillStyle="#111";g.fillRect(0,h-26,w,26);g.fillStyle="#fff";g.fillRect(0,h-30,w,4)})});
+  const muSofaMat=new THREE.MeshStandardMaterial({color:0x1d1d22,roughness:.6,flatShading:true});
+  const heartShape=(k=1)=>{const h=new THREE.Shape();h.moveTo(0,-.5*k);h.bezierCurveTo(-.15*k,-.33*k,-.5*k,-.15*k,-.5*k,.12*k);h.bezierCurveTo(-.5*k,.38*k,-.2*k,.5*k,0,.28*k);h.bezierCurveTo(.2*k,.5*k,.5*k,.38*k,.5*k,.12*k);h.bezierCurveTo(.5*k,-.15*k,.15*k,-.33*k,0,-.5*k);return h};
+  const heartGeo=(k,d)=>{const g=new THREE.ExtrudeGeometry(heartShape(k),{depth:d,bevelEnabled:true,bevelThickness:d*.4,bevelSize:k*.06,bevelSegments:2,curveSegments:10});g.center();return g};
+  const starGeo=(r,d)=>{const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?sh.lineTo(x,y):sh.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});g.center();return g};
   const diaWallMat=new THREE.MeshStandardMaterial({roughness:.8,map:canvasTex(1024,256,(g,w,h)=>{g.fillStyle="#13245a";g.fillRect(0,0,w,h);g.strokeStyle="rgba(255,207,74,.35)";g.lineWidth=2;for(let x=-h;x<w+h;x+=64){g.beginPath();g.moveTo(x,0);g.lineTo(x+h,h);g.stroke();g.beginPath();g.moveTo(x+h,0);g.lineTo(x,h);g.stroke()}g.fillStyle="rgba(255,223,122,.85)";for(let x=32;x<w;x+=64)for(let y=0;y<h;y+=64){g.beginPath();g.arc(x+((y/64)%2?32:0),y+32,2.5,0,7);g.fill()}})});
   const sofaParts=[mesh(box(3.4,.5,.9),sofaMats[0],0,1.58,-.85),mesh(box(3.4,1.05,.28),sofaMats[0],0,2.15,-1.2),mesh(box(.28,.8,.95),sofaMats[0],-1.75,1.75,-.85),mesh(box(.28,.8,.95),sofaMats[0],1.75,1.75,-.85)];
   sofaParts.forEach(p=>interior.add(p));
@@ -1310,6 +1316,81 @@ const Game=(()=>{
       g.add(mesh(new THREE.PlaneGeometry(1.5,.75),diaPlateMat,-2.75,2.55,-1.35));
       const tr=new THREE.Group();tr.position.set(1.05,1.99,.45);g.add(tr);tr.add(mesh(cyl(.12,.15,.06,12),diaTrim,0,.03,0));tr.add(mesh(cyl(.035,.035,.14,8),diaTrim,0,.13,0));tr.add(mesh(cyl(.17,.06,.24,14),diaTrim,0,.32,0));for(const sx of [-1,1]){const h=mesh(new THREE.TorusGeometry(.07,.018,6,10,Math.PI),diaTrim,sx*.18,.34,0);h.rotation.z=sx*Math.PI/2;tr.add(h)}
       const run=mesh(new THREE.PlaneGeometry(.9,WL-1.4),diaCarpetMat,0,1.312,.95);run.rotation.x=-Math.PI/2;run.rotation.z=Math.PI/2;g.add(run);
+    }
+    if(kind==="raptor"){
+      // velociraptor: stojí v pozoru, otevírá tlamu a švihá ocasem
+      const rp=new THREE.Group();rp.position.set(-1.6,1.305,.62);rp.rotation.y=-1.15;rp.scale.setScalar(1.0);g.add(rp);
+      const sk=new THREE.MeshStandardMaterial({color:0x9c7a44,roughness:.75,flatShading:true}),dk=new THREE.MeshStandardMaterial({color:0x55391d,roughness:.8,flatShading:true}),be=new THREE.MeshStandardMaterial({color:0xdcc48e,roughness:.8,flatShading:true}),wh=M(0xf4efe2);
+      const body=mesh(sph(.32,10,8),sk,0,.95,0);body.scale.set(1.55,.9,.8);rp.add(body);const bel=mesh(sph(.26,10,8),be,.08,.86,0);bel.scale.set(1.4,.7,.72);rp.add(bel);
+      for(let i=0;i<4;i++){const st=mesh(box(.07,.05,.5),dk,-.3+i*.18,1.22-Math.abs(i-1.5)*.03,0);rp.add(st)}
+      const neck=mesh(cyl(.1,.15,.5,8),sk,.43,1.22,0);neck.rotation.z=-.75;rp.add(neck);
+      const hd=new THREE.Group();hd.position.set(.62,1.43,0);rp.add(hd);
+      hd.add(mesh(box(.44,.17,.21),sk,.14,.02,0));hd.add(mesh(box(.2,.06,.22),dk,.0,.12,0));
+      for(const z of [-.1,.1]){hd.add(mesh(sph(.035,8,6),M(0xffd23a),.08,.06,z*1.06));hd.add(mesh(sph(.018,6,4),M(0x111111),.1,.06,z*1.2))}
+      const jaw=new THREE.Group();jaw.position.set(-.02,-.06,0);hd.add(jaw);jaw.add(mesh(box(.38,.06,.17),be,.17,-.03,0));
+      for(let i=0;i<5;i++)for(const z of [-.08,.08]){const t=mesh(cone(.013,.05,4),wh,.04+i*.07,-.09,z);t.rotation.x=Math.PI;hd.add(t)}
+      const tl=new THREE.Group();tl.position.set(-.42,1.0,0);rp.add(tl);const tc=mesh(cone(.2,1.35,8),sk,-.65,0,0);tc.rotation.z=Math.PI/2;tl.add(tc);for(let i=0;i<4;i++)tl.add(mesh(box(.05,.07,.12+.1*(3-i)/3),dk,-.25-i*.28,.1-i*.02,0));
+      for(const z of [-.15,.15]){const th=mesh(box(.17,.42,.17),sk,-.05,.72,z);th.rotation.z=.35;rp.add(th);const sh2=mesh(cyl(.05,.045,.46,6),sk,.05,.33,z);sh2.rotation.z=-.45;rp.add(sh2);rp.add(mesh(box(.26,.05,.1),dk,.14,.03,z));
+        const cl=mesh(cone(.03,.13,5),wh,.1,.13,z);cl.rotation.z=-.4;rp.add(cl);
+        const ar=mesh(box(.06,.24,.06),sk,.42,.98,z*.85);ar.rotation.z=.9;rp.add(ar);for(let k=0;k<3;k++){const c2=mesh(cone(.012,.07,4),wh,.53,.9,z*.85+(k-1)*.025);c2.rotation.z=2.4;rp.add(c2)}}
+      g.userData.tick=now=>{const a=(now/1000)%4;const o=a<.6?Math.sin(a/.6*Math.PI):0;jaw.rotation.z=-.55*o;hd.rotation.z=.25*o+Math.sin(now/700)*.04;tl.rotation.y=Math.sin(now/520)*.22;rp.position.y=1.305+Math.abs(Math.sin(now/700))*.012};
+    }
+    if(kind==="manutd"){
+      // Manchester United: červený vagon, šála nad gaučem, dres s 7 na zdi, míč a vlajka (bez znaku klubu)
+      const scarfT=canvasTex(1024,128,(c,w,h)=>{c.fillStyle="#c8102e";c.fillRect(0,0,w,h);for(const [x,col] of [[0,"#fff"],[40,"#111"],[80,"#fff"],[w-120,"#fff"],[w-80,"#111"],[w-40,"#fff"]]){c.fillStyle=col;c.fillRect(x,0,40,h)}c.fillStyle="#fff";c.font="900 74px 'Big Shoulders Display','Arial Black',sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("MANCHESTER UNITED",w/2,h/2+4)});
+      const sc=mesh(new THREE.PlaneGeometry(3.6,.45),new THREE.MeshStandardMaterial({map:scarfT,roughness:.9,side:THREE.DoubleSide}),0,3.55,-1.34);g.add(sc);
+      const jT=canvasTex(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle="#d01330";c.beginPath();c.moveTo(70,30);c.lineTo(100,22);c.quadraticCurveTo(128,50,156,22);c.lineTo(186,30);c.lineTo(248,80);c.lineTo(214,122);c.lineTo(192,104);c.lineTo(192,240);c.lineTo(64,240);c.lineTo(64,104);c.lineTo(42,122);c.lineTo(8,80);c.closePath();c.fill();
+        c.strokeStyle="#fff";c.lineWidth=8;c.beginPath();c.moveTo(100,24);c.quadraticCurveTo(128,52,156,24);c.stroke();c.fillStyle="#fff";c.font="900 110px 'Big Shoulders Display','Arial Black',sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("7",128,160)});
+      g.add(mesh(box(1.0,1.0,.04),M(0x1a1a1a),-1.55,2.85,-1.3));g.add(mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:jT,transparent:true}),-1.55,2.85,-1.27));
+      const ballT=canvasTex(256,128,(c,w,h)=>{c.fillStyle="#f6f6f6";c.fillRect(0,0,w,h);c.fillStyle="#1a1a1a";for(const [x,y] of [[30,30],[100,64],[170,28],[230,80],[60,100],[140,110],[200,10]]){c.beginPath();for(let i=0;i<5;i++){const a=i/5*Math.PI*2;c.lineTo(x+Math.cos(a)*16,y+Math.sin(a)*16)}c.fill()}});
+      const ball=mesh(sph(.2,16,12),new THREE.MeshStandardMaterial({map:ballT,roughness:.5}),-1.35,1.505,.55);g.add(ball);g.userData.ball=ball;
+      const fl=new THREE.Group();fl.position.set(2.25,1.305,-.25);g.add(fl);fl.add(mesh(cyl(.025,.025,2.2,6),brassMat,0,1.1,0));
+      const flag=mesh(new THREE.PlaneGeometry(.9,.6,8,1),new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.9,map:canvasTex(180,120,(c,w,h)=>{c.fillStyle="#c8102e";c.fillRect(0,0,w,h);c.fillStyle="#fff";c.fillRect(0,40,w,14);c.fillStyle="#111";c.fillRect(0,54,w,14);c.fillStyle="#ffd23f";c.fillRect(0,68,w,6)})}),.47,1.85,0);fl.add(flag);
+      const fp=flag.geometry.attributes.position,fx0=Float32Array.from(fp.array);
+      g.userData.tick=now=>{for(let i=0;i<fp.count;i++){const x=fx0[i*3];fp.array[i*3+2]=Math.sin(now/260+x*5)*.06*(x+.45)}fp.needsUpdate=true;ball.rotation.y=now/900};
+    }
+    if(kind==="blackpink"){
+      // plakáty v růžovo-černé (vlastní grafika, žádné fotky ani logo), růžové srdce a koberec
+      const pT=(v)=>canvasTex(256,360,(c,w,h)=>{c.fillStyle="#111";c.fillRect(0,0,w,h);c.strokeStyle="#ff6fb5";c.lineWidth=10;c.strokeRect(8,8,w-16,h-16);
+        c.fillStyle="#ff6fb5";c.font="900 54px 'Big Shoulders Display','Arial Black',sans-serif";c.textAlign="center";c.fillText("BLACK",w/2,v?300:70);c.fillStyle="#fff";c.fillText("PINK",w/2,v?345:118);
+        c.fillStyle="#ff6fb5";const y0=v?60:150;for(let i=0;i<4;i++){const x=48+i*54;c.beginPath();c.arc(x,y0+40,20,0,7);c.fill();c.beginPath();c.moveTo(x-28,y0+150);c.quadraticCurveTo(x,y0+50,x+28,y0+150);c.fill()}
+        if(v===2){c.font="900 120px Arial";c.fillText("♥",w/2,y0+150)}});
+      [[-1.55,2.8,0,.06],[1.55,2.8,1,-.05],[-3.3,2.6,2,0]].forEach(([x,y,v,r])=>{const pp=mesh(new THREE.PlaneGeometry(.72,1.0),new THREE.MeshBasicMaterial({map:pT(v)}),x,y,-1.27);pp.rotation.z=r;g.add(pp)});
+      const hm=new THREE.MeshBasicMaterial({color:0xff4fa6});const hs=mesh(heartGeo(.55,.05),hm,0,3.68,-1.3);g.add(hs);g.userData.heart=hs;
+      const glowH=mesh(new THREE.PlaneGeometry(1.4,1.1),new THREE.MeshBasicMaterial({map:sparkTex,color:0xff4fa6,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}),0,3.68,-1.32);g.add(glowH);
+      const rugP=mesh(new THREE.CircleGeometry(.75,28),new THREE.MeshStandardMaterial({color:0xff8cc6,roughness:1}),-1.6,1.315,.55);rugP.rotation.x=-Math.PI/2;g.add(rugP);
+      g.userData.tick=now=>{const k=1+Math.max(0,Math.sin(now/260))**8*.12;hs.scale.setScalar(k);glowH.material.opacity=.35+.25*Math.max(0,Math.sin(now/260))};
+    }
+    if(kind==="xmas"){
+      // vánoční stromeček se světýlky, hvězdou a dárky
+      const tr=new THREE.Group();tr.position.set(-1.95,1.305,.42);tr.scale.setScalar(.78);g.add(tr);const gm=new THREE.MeshStandardMaterial({color:0x2f7a3e,roughness:.8,flatShading:true});
+      tr.add(mesh(cyl(.09,.11,.3,8),M(0x6b4a2a),0,.15,0));[[.85,.75,.62],[.68,.65,1.05],[.5,.55,1.45],[.32,.45,1.8]].forEach(([r,h,y])=>tr.add(mesh(cone(r,h,9),gm,0,y,0)));
+      const cols=[0xd8282d,0xffcf4a,0x2f6fdf,0xe8e8f0,0xb03fd0];const lights=[];const rr=rng(77);
+      for(let i=0;i<34;i++){const y=.45+rr()*1.55;const R0=(.85-(.53*(y-.45)/1.55))*.92;const a=rr()*Math.PI*2;const isL=i%2;const m=isL?new THREE.MeshBasicMaterial({color:cols[i%5]}):new THREE.MeshStandardMaterial({color:cols[i%5],roughness:.2,metalness:.6});
+        const o=mesh(sph(isL?.035:.06,8,6),m,Math.cos(a)*R0,y-.05,Math.sin(a)*R0);tr.add(o);if(isL)lights.push({m,c:new THREE.Color(cols[i%5]),ph:rr()*6})}
+      const star=mesh(starGeo(.17,.05),new THREE.MeshBasicMaterial({color:0xffd23f}),0,2.2,0);tr.add(star);const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0xffd86a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sg.scale.setScalar(.9);sg.position.y=2.2;tr.add(sg);
+      [[.75,.18,.55,0xd8282d,0xffcf4a,.36],[.2,.14,.75,0x2f6fdf,0xffffff,.28],[-.55,.2,.5,0x3f9a4a,0xd8282d,.4],[1.15,.12,.2,0xffcf4a,0xd8282d,.24]].forEach(([x,hh,z,c1,c2,w])=>{tr.add(mesh(box(w,hh*2,w),M(c1),x,hh,z));tr.add(mesh(box(w+.01,hh*2+.01,.05),M(c2),x,hh,z));tr.add(mesh(box(.05,hh*2+.01,w+.01),M(c2),x,hh,z))});
+      g.userData.tick=now=>{for(const l of lights){const k=.35+.65*Math.max(0,Math.sin(now/300+l.ph));l.m.color.copy(l.c).multiplyScalar(k)}star.rotation.y=Math.sin(now/900)*.4;sg.material.opacity=.6+.3*Math.sin(now/200)};
+    }
+    if(kind==="dumbbells"){
+      // činky: stojan s jednoručkami, kettlebell a velká osa s kotouči na podlaze
+      const gy=new THREE.Group();gy.position.set(-1.95,1.305,.5);gy.rotation.y=.5;gy.scale.setScalar(.85);g.add(gy);const blk=new THREE.MeshStandardMaterial({color:0x1d1f24,roughness:.45,metalness:.5}),chr=new THREE.MeshStandardMaterial({color:0xc9ced6,roughness:.2,metalness:.9});
+      for(const x of [-.7,.7]){gy.add(mesh(box(.06,.9,.06),blk,x,.45,-.15));gy.add(mesh(box(.06,.9,.06),blk,x,.45,.15))}for(const y of [.4,.8])gy.add(mesh(box(1.5,.04,.36),blk,0,y,0));
+      const db=(x,y,r,col)=>{const d=new THREE.Group();d.position.set(x,y,0);d.add(mesh(cyl(.025,.025,.32,8),chr,0,0,0).rotateZ(Math.PI/2));for(const s2 of [-1,1])d.add(mesh(cyl(r,r,.08,12),col,s2*.12,0,0).rotateZ(Math.PI/2));gy.add(d)};
+      [[-.5,.48,.07],[-.15,.48,.08],[.2,.49,.09],[.55,.5,.1],[-.45,.88,.06],[-.1,.88,.065],[.25,.88,.075]].forEach(([x,y,r],i)=>db(x,y,r,i%3===2?M(0xd8282d):blk));
+      const kb=new THREE.Group();kb.position.set(-1.05,0,.25);gy.add(kb);kb.add(mesh(sph(.17,12,10),blk,0,.16,0));kb.add(mesh(new THREE.TorusGeometry(.1,.025,6,14,Math.PI),blk,0,.31,0));
+      const bb=new THREE.Group();bb.position.set(-.35,1.525,.8);g.add(bb);bb.add(mesh(cyl(.025,.025,1.9,8),chr,0,0,0).rotateZ(Math.PI/2));for(const s2 of [-1,1]){bb.add(mesh(cyl(.22,.22,.07,16),M(0x2f6fdf),s2*.72,0,0).rotateZ(Math.PI/2));bb.add(mesh(cyl(.17,.17,.06,16),M(0xd8282d),s2*.8,0,0).rotateZ(Math.PI/2))}
+      const sign=mesh(new THREE.PlaneGeometry(1.3,.42),new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(390,126,(c,w,h)=>{c.fillStyle="#1d1f24";c.beginPath();c.roundRect(4,4,w-8,h-8,22);c.fill();c.fillStyle="#ffd23f";c.font="900 78px 'Big Shoulders Display','Arial Black',sans-serif";c.textAlign="center";c.textBaseline="middle";c.fillText("MAKÁME",w/2,h/2+4)})}),0,1.25,.2);gy.add(sign);
+    }
+    if(kind==="bff"){
+      // místo pro nejlepší kamarádku: růžové křeslo, polštář srdce, balónek a neon BFF
+      const ch=new THREE.Group();ch.position.set(1.85,1.305,.82);ch.rotation.y=-.9;g.add(ch);const pk=new THREE.MeshStandardMaterial({color:0xff7ab8,roughness:.7,flatShading:true});
+      ch.add(mesh(box(1.0,.42,.85),pk,0,.36,0));ch.add(mesh(box(1.0,.85,.22),pk,0,.8,-.35));for(const x of [-.46,.46])ch.add(mesh(box(.16,.6,.85),pk,x,.5,0));for(const [x,z] of [[-.4,-.35],[.4,-.35],[-.4,.35],[.4,.35]])ch.add(mesh(cyl(.04,.03,.16,6),M(0x6b4a2a),x,.08,z));
+      const pil=mesh(heartGeo(.42,.12),M(0xd8282d),0,.82,-.18);pil.rotation.x=-.15;ch.add(pil);
+      const bl=new THREE.Group();bl.position.set(.3,-.25,-.2);ch.add(bl);bl.add(mesh(cyl(.006,.006,1.15,4),M(0xf4efe2),0,1.3,0));const hb=mesh(heartGeo(.42,.14),new THREE.MeshStandardMaterial({color:0xff2f6d,roughness:.15,metalness:.35}),0,2.0,0);bl.add(hb);
+      const sn=mesh(new THREE.PlaneGeometry(1.4,.6),new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(420,180,(c,w,h)=>{c.textAlign="center";c.textBaseline="middle";c.shadowColor="#ff4fa6";c.shadowBlur=24;c.fillStyle="#ffd0e8";c.font="900 120px 'Big Shoulders Display','Arial Black',sans-serif";c.fillText("BFF",w/2-40,h/2+6);c.font="900 100px Arial";c.fillStyle="#ff4fa6";c.fillText("♥",w/2+120,h/2+6)})}),1.25,3.42,-1.25);sn.scale.setScalar(.7);g.add(sn);
+      const card=mesh(new THREE.PlaneGeometry(.5,.22),new THREE.MeshBasicMaterial({map:canvasTex(200,88,(c,w,h)=>{c.fillStyle="#fff";c.fillRect(0,0,w,h);c.fillStyle="#d8287a";c.font="800 26px 'IBM Plex Sans',Arial";c.textAlign="center";c.textBaseline="middle";c.fillText("REZERVOVÁNO",w/2,30);c.font="700 20px 'IBM Plex Sans',Arial";c.fillText("pro kamarádku",w/2,62)})}),0,.58,.2);card.rotation.x=-.9;ch.add(card);
+      g.userData.tick=now=>{hb.position.y=2.0+Math.sin(now/600)*.06;hb.rotation.y=Math.sin(now/900)*.5;bl.rotation.z=Math.sin(now/800)*.05};
     }
     if(kind==="club"){
       // noční klub: taneční parket, disko koule, lasery, neon, bar, DJ
@@ -1411,9 +1492,10 @@ const Game=(()=>{
     const isB=(occ.extras||[]).includes("barca");const sm0=sofaMats[Math.floor(r()*sofaMats.length)];const sm=isB?barcaSofaMat:sm0;sofaParts.forEach(p=>p.material=sm);wallIn.material=isB?barcaWallMat:wallMat0;
     plant.visible=r()<.7;shelf.visible=r()<.75;picFrame.visible=r()<.8;cases.forEach(c=>c.visible=r()<.7);
     const isC=(occ.extras||[]).includes("club");if(isC){wallIn.material=clubWallMat;sofaParts.forEach(p=>p.material=clubSofaMat);plant.visible=shelf.visible=picFrame.visible=false;cases.forEach(c=>c.visible=false)}rug.visible=!isC;floorIn.material=isC?clubFloorMat:floorMat0;warm.color.setHex(isC?0xc25bff:0xffd29a);
+    const isMU=(occ.extras||[]).includes("manutd");if(isMU&&!isC){wallIn.material=muWallMat;sofaParts.forEach(p=>p.material=muSofaMat);picFrame.visible=false;cases.forEach(c=>c.visible=false)}
     const isD=(occ.extras||[]).includes("diamond");if(isD&&!isC){wallIn.material=diaWallMat;sofaParts.forEach(p=>p.material=diaSofaMat);picFrame.visible=false;cases.forEach(c=>c.visible=false);warm.color.setHex(0xfff0d8)}
     extrasSlot.clear();extrasNow=(occ.extras||[]).map(k=>{const g=buildExtra(k);extrasSlot.add(g);return g});
-    const xs=new Set(occ.extras||[]);if(xs.has("terarium"))shelf.visible=false;if(xs.has("monalisa")||xs.has("barca"))picFrame.visible=false;
+    const xs=new Set(occ.extras||[]);if(xs.has("terarium"))shelf.visible=false;if(xs.has("monalisa")||xs.has("barca")||xs.has("blackpink"))picFrame.visible=false;if(xs.has("xmas")||xs.has("raptor"))plant.visible=false;if(xs.has("dumbbells")||xs.has("bff"))shelf.visible=false;
     mug.visible=occ.avatar.item==="hrnek"||r()<.25;
     avatarSlot.clear();petSlot.clear();
     av=buildAvatar(Object.assign({},occ.avatar,{gs:typeof hasGoldShovel==='function'&&hasGoldShovel(occ.nick)}));av.g.position.set(-.1,1.82,-.75);av.waves=!!occ.nick;avatarSlot.add(av.g);
@@ -1673,7 +1755,7 @@ const Game=(()=>{
     if(driverAv&&loco.visible&&!reduce){driverAv.t+=dt;driverAv.armR.rotation.set(0,0,-2.6+Math.sin(driverAv.t*5)*.35);driverAv.head.rotation.y=Math.sin(driverAv.t*.8)*.25}
     if(av&&interior.visible){av.t+=dt;if(av.waves&&!reduce){const w=Math.sin(av.t*7)*.35;av.armR.rotation.set(0,0,-2.6+w)}av.head.rotation.y=reduce?0:Math.sin(av.t*.9)*.18}
     if(pet&&pet.tail&&!reduce)pet.tail.rotation.x=Math.sin(now/260)*.5;
-    if(interior.visible&&!reduce)for(const g of extrasNow){const c=g.userData.chand;if(c)c.rotation.y=now/4000}
+    if(interior.visible&&!reduce)for(const g of extrasNow){const c=g.userData.chand;if(c)c.rotation.y=now/4000;if(g.userData.tick)g.userData.tick(now)}
     if(interior.visible&&!reduce)for(const g of extrasNow){const c=g.userData.club;if(!c)continue;c.t+=dt;const T=c.t;const cols=[0xff3fb4,0x3ff2ff,0xffe14a,0x8a5cff,0x4dff88];
       const beat=Math.floor(T*2.2);for(const q of c.tiles)q.m.color.setHex(cols[(q.i+q.j*2+beat)%5]).multiplyScalar(.55+.45*((q.i+q.j+beat)%2));
       c.ball.rotation.y=T*.9;for(const l of c.lasers){l.piv.rotation.z=Math.sin(T*1.3+l.k)*.7;l.piv.rotation.x=Math.cos(T*1.1+l.k*.7)*.5}
@@ -2706,7 +2788,7 @@ function bindIg(A){
 }
 let ADMIN_REC=null,ADMIN_COAL=null;
 let TFILTER="",RELINK=null;
-let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"],["club","Noční klub (neony, disko koule, DJ)"],["diamond","Diamantový vagon (diamant na střeše, červený koberec)"]];
+let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"],["club","Noční klub (neony, disko koule, DJ)"],["diamond","Diamantový vagon (diamant na střeše, červený koberec)"],["raptor","Velociraptor"],["manutd","Manchester United (červený vagon, šála, dres)"],["blackpink","Plakáty BLACKPINK"],["xmas","Vánoční stromeček s dárky"],["dumbbells","Činky a stojan"],["bff","Místo pro nejlepší kamarádku"]];
 function ticketsCardHtml(){
   if(!ONLINE){
     return `<div class="card"><h3>Jízdenky</h3>
