@@ -113,6 +113,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--lamp);outline:none}
 
 .hud-top{position:absolute;left:0;right:0;top:0;padding:calc(var(--st) + 12px) var(--sr) 0 var(--sl);display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
 .hud-top>*{pointer-events:auto}
+.lounge-chip{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 84px);display:flex;align-items:center;gap:8px;border:0;cursor:pointer;
+  background:linear-gradient(135deg,#2b2456,#4a2f86);color:#fff;border-radius:999px;padding:6px 14px 6px 7px;box-shadow:0 6px 18px rgba(20,10,50,.35),inset 0 0 0 1px rgba(255,106,230,.55);font:800 .92rem/1 var(--body)}
+.lounge-chip span{display:grid;text-align:left;gap:1px}.lounge-chip small{font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffb3f2}
+.lounge-chip:active{transform:scale(.96)}
+body.rs-open .lounge-chip,#game[hidden]~.lounge-chip,.boarding:not([hidden])~.lounge-chip{display:none}
+@media (min-width:900px){.lounge-chip{top:calc(env(safe-area-inset-top) + 118px);left:24px}}
 .brand{display:grid;gap:2px;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
 .brand b{font-family:var(--display);font-weight:900;font-size:clamp(1.5rem,5vw,2.2rem);text-transform:uppercase;line-height:.95;letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 rgba(30,60,90,.35),0 4px 18px rgba(30,60,90,.35)}
 .brand span{font-size:.8rem;font-weight:600;color:#fff;text-shadow:0 1px 6px rgba(30,60,90,.6)}
@@ -384,6 +390,7 @@ body.rs-open #coalPill{display:none}
       <button class="stat" type="button" id="sNextBtn" data-open="trasa"><span class="k" id="sNextK">Další stanice</span><span class="v" id="sNext">–</span><span class="mini"><i id="sNextBar" style="width:0"></i></span></button>
     </div>
   </div>
+  <button class="lounge-chip" id="loungeChip" type="button" aria-label="Společný vagon: herna"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#1b1b22"/><circle cx="12" cy="10.5" r="4" fill="#fff"/><text x="12" y="12.4" font-size="5.6" font-weight="900" text-anchor="middle" fill="#1b1b22" font-family="Arial">8</text></svg><span><small>Společný vagon</small>Herna</span></button>
   <a class="local-chip" id="localChip" href="#sprava" hidden>Lokální verze ze správy</a>
 
   <div class="hud-bottom">
@@ -1696,6 +1703,7 @@ function setCtx(focusN,center){
   else{$("#ctxA").textContent="Pohled na vlak";$("#ctxB").innerHTML=`Vagóny kolem <em>№ ${fmt(center)}</em>`;zb.setAttribute("aria-label","Nahlédnout dovnitř");ico.innerHTML=ICO_IN}
 }
 if(Game.ok)Game.onFocus(setCtx);
+$("#loungeChip").onclick=()=>{if(!Game.ok)return;if(Game.overview&&Game.overview())Game.setOverview(false);Game.lounge()};
 function editMode(){if(isPhone()){$("#sheet").classList.add("half");Game.setShift(.2)}const c=$("#tvujCestujici");if(c)c.scrollIntoView({block:"start"})}
 $("#editBtn").onclick=()=>{openSheet("jizdenka");editMode()};
 const kmFmt=n=>(n*25/1000).toLocaleString("cs-CZ",{maximumFractionDigits:1});
@@ -1864,8 +1872,9 @@ function sheetFind(el){
   <div class="card"><h3>Cestující s jízdenkou</h3><div class="chips">${list.map(([w,n])=>`<button class="chip" type="button" data-go="${w}"><b>№ ${fmt(w)}</b>@${esc(n)}</button>`).join("")||'<span class="muted">Zatím nikdo.</span>'}</div>
   <p class="fine">Vagón dostane jen ten, kdo si vyzvedne jízdenku. Follow sám o sobě vagón nepřidá.</p></div>
   ${S.specials.length?"":"<!--"}<div class="card"><h3>Speciální vagóny</h3><div class="chips">${[...S.specials].sort((a,b)=>a.wagon-b.wagon).map(s=>`<button class="chip" type="button" data-go="${s.wagon}"><b>№ ${fmt(s.wagon)}</b>${esc(s.name)}</button>`).join("")}</div></div>${S.specials.length?"":"-->"}
+  <div class="card"><h3>Společné vagony</h3><div class="chips"><button class="chip" type="button" data-go="-1"><b>Herna</b>hned za lokomotivou</button></div><p class="fine">Společné vagony jsou pro všechny cestující. Herna vyhrála hlasování v komentářích.</p></div>
   <div class="row-f"><button class="btn" type="button" data-go="0">K lokomotivě</button><button class="btn" type="button" data-go="${wagonCount()}">Na konec vlaku</button></div>`;
-  el.onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;const n=+b.dataset.go;if(n>wagonCount()){toast("Tenhle vagón ještě není připojený");return}Game.flyTo(n,n===0?.6:0);if(isPhone())closeSheet()};
+  el.onclick=e=>{const b=e.target.closest("[data-go]");if(!b)return;const n=+b.dataset.go;if(n===-1){Game.lounge();if(isPhone())closeSheet();return}if(n>wagonCount()){toast("Tenhle vagón ještě není připojený");return}Game.flyTo(n,n===0?.6:0);if(isPhone())closeSheet()};
   $("#fForm").onsubmit=e=>{e.preventDefault();const q=$("#fIn").value.trim(),msg=$("#fMsg");
     if(!q){msg.textContent="Napiš nick nebo číslo vagónu.";return}
     if(/^\d[\d\s]*$/.test(q)){const n=parseInt(q.replace(/\s/g,""),10);if(n<1||n>wagonCount()){msg.textContent=`Vagón № ${fmt(n)} ještě neexistuje. Vlak má ${fmt(wagonCount())} ${vag(wagonCount())}.`;return}Game.flyTo(n,0);msg.textContent=`Jedeme k vagónu № ${fmt(n)}.`;if(isPhone())closeSheet();return}
