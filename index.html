@@ -597,7 +597,7 @@ function genitive(id){const m={barcelona:"Barcelony",lyon:"Lyonu",madrid:"Madrid
 function loadMy(){try{const s=lsGet(MYKEY);myTicket=s?JSON.parse(s):null}catch(e){myTicket=null}}
 function saveMy(){if(myTicket)lsSet(MYKEY,JSON.stringify(myTicket));else lsDel(MYKEY)}
 // dárky přidělené natrvalo podle nicku (navíc k těm ze Správy)
-const NICK_EXTRAS={"s1pankk":["diamond"],"paveljanosovsky":["raptor"],"pep4_j1lek.17":["manutd"],"dominika_8_0_8":["blackpink"],"simisimi580":["xmas"],"machac.matyas":["dumbbells"],"lejlus_xx":["bff"],"v.hackl_":["barca"],"denis_.v15":["mtb"],"x.flaj.x":["club"]};
+const NICK_EXTRAS={"s1pankk":["diamond"],"petra":["lab"],"paveljanosovsky":["raptor"],"pep4_j1lek.17":["manutd"],"dominika_8_0_8":["blackpink"],"simisimi580":["xmas"],"machac.matyas":["dumbbells"],"lejlus_xx":["bff"],"v.hackl_":["barca"],"denis_.v15":["mtb"],"x.flaj.x":["club"]};
 function occupant(n){const o=occupant0(n);const add=o.nick&&NICK_EXTRAS[String(o.nick).toLowerCase()];if(add){const xs=new Set(o.extras||[]);add.forEach(k=>xs.add(k));o.extras=[...xs]}return o}
 function occupant0(n){
   if(myTicket&&+myTicket.wagon===n){const e=ONLINE?ROSTER_MAP.get(n):null;return{nick:myTicket.nick,me:true,public:myTicket.public,avatar:myTicket.avatar||seededAvatar(hashStr(myTicket.nick)),extras:myTicket.extras||(e&&e[3])||[]}}
@@ -801,6 +801,11 @@ const Game=(()=>{
     g.fillStyle="#0c1a44";g.beginPath();g.roundRect(22,22,w-44,h-44,18);g.fill();g.fillStyle="#ffdf7a";g.textAlign="center";g.textBaseline="middle";g.font="700 36px 'IBM Plex Mono',monospace";g.fillText("PASAŽÉR",w/2,72);
     g.font="900 112px 'Big Shoulders Display','Arial Black',sans-serif";g.shadowColor="rgba(120,230,255,.9)";g.shadowBlur=16;g.fillText("3 000",w/2,160)})});
   const diaCarpetMat=new THREE.MeshStandardMaterial({map:canvasTex(64,256,(g,w,h)=>{g.fillStyle="#b3141f";g.fillRect(0,0,w,h);g.fillStyle="#e0a520";g.fillRect(0,0,5,h);g.fillRect(w-5,0,5,h);g.fillStyle="rgba(0,0,0,.08)";for(let y=0;y<h;y+=8)g.fillRect(0,y,w,3)}),roughness:.95});
+  /* LABORATOŘ (vagon 3083, @petra): bílo-mátový, zelený kříž první pomoci (ne červený — ten je chráněný znak) */
+  const labBodyMat=paint(0xf4f7f8,{roughness:.3,metalness:.1}),labUpMat=paint(0x9fe0cf,{roughness:.32,metalness:.08}),labRoofMat=paint(0xd5dde2,{roughness:.35,metalness:.3});
+  const labCross=(g,cx,cy,r)=>{g.fillStyle="#fff";g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.fillStyle="#1f9a5a";const a=r*.32,b=r*.78;g.fillRect(cx-a,cy-b,a*2,b*2);g.fillRect(cx-b,cy-a,b*2,a*2)};
+  const labPanelMat=new THREE.MeshBasicMaterial({map:canvasTex(2048,214,(g,w,h)=>{g.fillStyle="#f4f7f8";g.fillRect(0,0,w,h);g.fillStyle="#1f9a5a";g.fillRect(0,18,w,14);g.fillRect(0,h-32,w,14);
+    g.fillStyle="#1f6f5a";g.font="900 96px 'Big Shoulders Display','Arial Black',sans-serif";g.textBaseline="middle";g.textAlign="center";g.fillText("LABORATOŘ",w*.24,h/2+4);g.fillText("ZDRAVOTNICKÝ VAGON",w*.76,h/2+4);labCross(g,w*.5,h/2,78)})});
   function makeDiamond(){const gr=new THREE.Group();const crown=new THREE.Mesh(cyl(.62,.95,.38,10),diaGem);crown.position.y=.19;const table=new THREE.Mesh(cyl(.62,.62,.02,10),diaGem);table.position.y=.39;const pav=new THREE.Mesh(cone(.95,1.15,10),diaGem);pav.rotation.x=Math.PI;pav.position.y=-.575;gr.add(crown,table,pav);
     const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0x9fefff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.75}));halo.scale.setScalar(4.2);gr.add(halo);gr.userData.halo=halo;return gr}
 
@@ -1253,6 +1258,9 @@ const Game=(()=>{
      const cp=mesh(new THREE.PlaneGeometry(3.0,3.2),diaCarpetMat,0,.06,4.0);cp.rotation.x=-Math.PI/2;cp.receiveShadow=true;s.dia.add(cp);
      for(const sx of [-1.75,1.75]){for(const z of [2.6,3.9,5.2]){s.dia.add(mesh(cyl(.06,.06,1.0,8),diaTrim,sx,.55,z));s.dia.add(mesh(sph(.1,10,8),diaTrim,sx,1.08,z))}
        for(const z0 of [2.6,3.9]){const rope=new THREE.Mesh(new THREE.TorusGeometry(.65,.045,6,16,Math.PI),M(0xa3101b));rope.rotation.set(0,Math.PI/2,Math.PI);rope.position.set(sx,.95,z0+.65);rope.scale.y=.32;s.dia.add(rope)}}}
+    s.labF=new THREE.Group();s.labF.visible=false;s.front.add(s.labF);s.labG=new THREE.Group();s.labG.visible=false;g.add(s.labG);
+    {s.labF.add(mesh(new THREE.PlaneGeometry(WL-.2,1.25),labPanelMat,0,1.9,1.507));const bk=mesh(new THREE.PlaneGeometry(WL-.2,1.25),labPanelMat,0,1.9,-1.507);bk.rotation.y=Math.PI;s.labG.add(bk);
+     const bc2=mesh(cyl(.22,.26,.32,16),new THREE.MeshStandardMaterial({color:0x2fe08a,emissive:0x1fb070,emissiveIntensity:.9,transparent:true,opacity:.9}),0,4.95,0);s.labG.add(bc2);s.labG.add(mesh(cyl(.3,.3,.08,16),labRoofMat,0,4.78,0));s.labBeacon=bc2}
     s.sparks=new THREE.Group();s.sparks.visible=false;g.add(s.sparks);
     for(let i=0;i<9;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0xffffff,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));sp.position.set(-WL/2+.6+Math.random()*(WL-1.2),1.4+Math.random()*3.1,1.6);sp.scale.setScalar(.5);sp.userData.ph=Math.random()*6.28;sp.userData.sp=1.5+Math.random()*2;s.sparks.add(sp)}
     for(const m of [s.back,s.fLow,s.fUp,s.roof,...s.pillars,...s.wins]){m.userData.slot=s;pickables.push(m)}
@@ -1307,10 +1315,10 @@ const Game=(()=>{
   function configure(s,n){
     s.n=n;s.g.visible=true;s.g.position.x=wagonX(n);
     const sp=specialsMap().get(n);const r=rng(n*2654435761);
-    const dm=!isGold(n)&&hasExtra(n,"diamond");const gold=isGold(n);s.gold=gold;const bm0=sp?specialMat:bodyMats[Math.floor(r()*bodyMats.length)];const bm=gold?goldMat:bm0;s.baseMat=bm0;
-    const bc=!gold&&hasExtra(n,"barca"),cl=!gold&&!bc&&hasExtra(n,"club");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=dm?diaBodyMat:bc?barcaBodyMat:cl?clubBodyMat:bm;const up=gold?goldMat:dm?diaUpMat:bc?barcaRoofMat:cl?clubUpMat:creamMat;s.dia.visible=s.diaFront.visible=dm;s.club.visible=s.clubFront.visible=s.clubNeon.visible=cl;{let hn=null;try{hn=occupant(n).nick}catch{}const hh=isHero(hn);s.hero.visible=s.heroMedal.visible=hh}for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&!cl&&!dm&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:dm?diaRoofMat:bc?barcaRoofMat:cl?clubBodyMat:roofMat;s.sparks.visible=gold||dm;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
+    const dm=!isGold(n)&&hasExtra(n,"diamond");const lb=!isGold(n)&&!dm&&hasExtra(n,"lab");const gold=isGold(n);s.gold=gold;const bm0=sp?specialMat:bodyMats[Math.floor(r()*bodyMats.length)];const bm=gold?goldMat:bm0;s.baseMat=bm0;
+    const bc=!gold&&hasExtra(n,"barca"),cl=!gold&&!bc&&hasExtra(n,"club");for(const m of [s.back,s.endA,s.endB,s.fLow])m.material=dm?diaBodyMat:lb?labBodyMat:bc?barcaBodyMat:cl?clubBodyMat:bm;const up=gold?goldMat:dm?diaUpMat:lb?labUpMat:bc?barcaRoofMat:cl?clubUpMat:creamMat;s.dia.visible=s.diaFront.visible=dm;s.labF.visible=s.labG.visible=lb;s.club.visible=s.clubFront.visible=s.clubNeon.visible=cl;{let hn=null;try{hn=occupant(n).nick}catch{}const hh=isHero(hn);s.hero.visible=s.heroMedal.visible=hh}for(const m of [s.fUp,...s.pillars,...s.endUp])m.material=up;s.lining.visible=!gold&&!bc&&!cl&&!dm&&!lb&&n!==PARIS_WAGON;s.tail.visible=n===N;s.roof.material=s.roof2.material=gold?goldRoofMat:dm?diaRoofMat:lb?labRoofMat:bc?barcaRoofMat:cl?clubBodyMat:roofMat;s.sparks.visible=gold||dm;const pw=n===PARIS_WAGON;s.paris.visible=pw;s.barca.visible=s.barcaFront.visible=bc&&!pw;s.deco.visible=gold&&!pw;
     for(const w of s.wins){w.material=r()<.86?winMats[Math.floor(r()*winMats.length)]:darkWinMat}
-    drawPlate(s,n,!!sp||gold||pw||bc||cl||dm);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
+    drawPlate(s,n,!!sp||gold||pw||bc||cl||dm||lb);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
     {let an=null;try{an=occupant(n).nick}catch{}const al=isAlpine(an);s.alp.visible=s.alpPlate.visible=al}
     s.snowB=-1;
   }
@@ -1332,6 +1340,8 @@ const Game=(()=>{
   /* PLNÍME PŘÁNÍ (díl 33) */
   const muWallMat=new THREE.MeshStandardMaterial({roughness:.85,map:canvasTex(1024,256,(g,w,h)=>{g.fillStyle="#b30f24";g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle="rgba(0,0,0,.12)";g.fillRect(x,0,32,h)}g.fillStyle="#111";g.fillRect(0,h-26,w,26);g.fillStyle="#fff";g.fillRect(0,h-30,w,4)})});
   const muSofaMat=new THREE.MeshStandardMaterial({color:0x1d1d22,roughness:.6,flatShading:true});
+  const labWallMat=new THREE.MeshStandardMaterial({roughness:.5,map:canvasTex(1024,256,(g,w,h)=>{g.fillStyle="#eef4f5";g.fillRect(0,0,w,h);g.strokeStyle="rgba(120,160,170,.35)";g.lineWidth=2;for(let x=0;x<=w;x+=48){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<=h;y+=48){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}g.fillStyle="#7fd3bd";g.fillRect(0,h-70,w,22)})});
+  const labSofaMat=new THREE.MeshStandardMaterial({color:0x5cc3a8,roughness:.6,flatShading:true});
   const heartShape=(k=1)=>{const h=new THREE.Shape();h.moveTo(0,-.5*k);h.bezierCurveTo(-.15*k,-.33*k,-.5*k,-.15*k,-.5*k,.12*k);h.bezierCurveTo(-.5*k,.38*k,-.2*k,.5*k,0,.28*k);h.bezierCurveTo(.2*k,.5*k,.5*k,.38*k,.5*k,.12*k);h.bezierCurveTo(.5*k,-.15*k,.15*k,-.33*k,0,-.5*k);return h};
   const heartGeo=(k,d)=>{const g=new THREE.ExtrudeGeometry(heartShape(k),{depth:d,bevelEnabled:true,bevelThickness:d*.4,bevelSize:k*.06,bevelSegments:2,curveSegments:10});g.center();return g};
   const starGeo=(r,d)=>{const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?sh.lineTo(x,y):sh.moveTo(x,y)}const g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false});g.center();return g};
@@ -1412,6 +1422,38 @@ const Game=(()=>{
       g.add(mesh(new THREE.PlaneGeometry(1.5,.75),diaPlateMat,-2.75,2.55,-1.35));
       const tr=new THREE.Group();tr.position.set(1.05,1.99,.45);g.add(tr);tr.add(mesh(cyl(.12,.15,.06,12),diaTrim,0,.03,0));tr.add(mesh(cyl(.035,.035,.14,8),diaTrim,0,.13,0));tr.add(mesh(cyl(.17,.06,.24,14),diaTrim,0,.32,0));for(const sx of [-1,1]){const h=mesh(new THREE.TorusGeometry(.07,.018,6,10,Math.PI),diaTrim,sx*.18,.34,0);h.rotation.z=sx*Math.PI/2;tr.add(h)}
       const run=mesh(new THREE.PlaneGeometry(.9,WL-1.4),diaCarpetMat,0,1.312,.95);run.rotation.x=-Math.PI/2;run.rotation.z=Math.PI/2;g.add(run);
+    }
+    if(kind==="lab"){
+      // laboratoř: mikroskop na stolku, vozík s centrifugou a stojanem zkumavek, baňky, model DNA, cedule na zdi
+      const wh=new THREE.MeshStandardMaterial({color:0xf2f5f7,roughness:.35,metalness:.15}),gr=new THREE.MeshStandardMaterial({color:0x3a4650,roughness:.4,metalness:.5}),ch=new THREE.MeshStandardMaterial({color:0xcfd6dc,roughness:.15,metalness:.9});
+      const glass=new THREE.MeshStandardMaterial({color:0xdff3ff,roughness:.05,metalness:.1,transparent:true,opacity:.35,depthWrite:false});
+      const liq=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.35,roughness:.2,transparent:true,opacity:.85});
+      // mikroskop na stolku
+      const mc=new THREE.Group();mc.position.set(.95,1.99,.42);mc.rotation.y=-.5;g.add(mc);
+      mc.add(mesh(box(.34,.05,.26),wh,0,.025,0));const arm=mesh(box(.08,.38,.1),wh,-.11,.22,0);arm.rotation.z=.25;mc.add(arm);mc.add(mesh(box(.2,.03,.18),gr,.02,.16,0));
+      const tube=mesh(cyl(.035,.045,.26,12),wh,.0,.42,0);tube.rotation.z=-.45;mc.add(tube);mc.add(mesh(cyl(.02,.02,.08,10),gr,.07,.54,0).rotateZ(-.45));for(const k of [-.04,.03])mc.add(mesh(cyl(.016,.016,.07,8),ch,.04+k,.25,.0));
+      for(const z of [-.06,.06])mc.add(mesh(cyl(.035,.035,.04,12),gr,-.1,.12,z).rotateX(Math.PI/2));
+      // vozík vlevo
+      const ct=new THREE.Group();ct.position.set(-1.75,1.305,.55);ct.rotation.y=.3;g.add(ct);
+      for(const y of [.25,.72])ct.add(mesh(box(.9,.05,.55),wh,0,y,0));for(const [x,z] of [[-.42,-.25],[.42,-.25],[-.42,.25],[.42,.25]]){ct.add(mesh(cyl(.02,.02,.72,6),ch,x,.37,z));ct.add(mesh(sph(.04,8,6),gr,x,.03,z))}
+      // centrifuga
+      ct.add(mesh(cyl(.2,.22,.18,20),wh,-.2,.84,0));ct.add(mesh(cyl(.19,.19,.03,20),new THREE.MeshStandardMaterial({color:0x8fd8ff,roughness:.1,transparent:true,opacity:.7}),-.2,.94,0));
+      const led=mesh(box(.1,.04,.01),new THREE.MeshBasicMaterial({color:0x3fff9a}),-.2,.82,.215);ct.add(led);
+      // stojan se zkumavkami
+      const rk=new THREE.Group();rk.position.set(.22,.75,0);ct.add(rk);rk.add(mesh(box(.36,.04,.12),wh,0,.02,0));rk.add(mesh(box(.36,.03,.12),wh,0,.14,0));
+      const cols=[0xff5a6a,0x5ab0ff,0xffd23f,0x6ae0a0,0xc58aff];cols.forEach((c,i)=>{const x=-.14+i*.07;rk.add(mesh(cyl(.022,.022,.24,10),glass,x,.15,0));rk.add(mesh(cyl(.019,.019,.13,10),liq(c),x,.09,0));rk.add(mesh(cyl(.024,.024,.03,10),M(c),x,.28,0))});
+      // baňky na stolku
+      const flask=(x,z,c,s2)=>{const f=new THREE.Group();f.position.set(x,1.99,z);f.scale.setScalar(s2);g.add(f);f.add(mesh(lathe([[0,0],[.11,0],[.12,.02],[.05,.17],[.035,.2],[.035,.28],[.045,.29],[0,.29]],18),glass,0,0,0));f.add(mesh(lathe([[0,0],[.105,0],[.11,.02],[.06,.12],[0,.12]],18),liq(c),0,.004,0));return f};
+      flask(1.28,.6,0x5ab0ff,1);flask(1.15,.28,0xff5a6a,.8);
+      // model DNA (otáčí se)
+      const dna=new THREE.Group();dna.position.set(-1.6,2.32,.5);ct.add(dna);dna.position.set(.25,1.02,-.05);
+      for(let i=0;i<14;i++){const a=i*.55,y=i*.055;for(const [sg,c] of [[1,0x5ab0ff],[-1,0xff5a6a]])dna.add(mesh(sph(.028,8,6),M(c),Math.cos(a)*.09*sg,y,Math.sin(a)*.09*sg));const r=mesh(cyl(.008,.008,.18,5),M(0xe8eef2),0,y,0);r.rotation.set(0,-a,Math.PI/2);dna.add(r)}
+      ct.add(mesh(cyl(.06,.06,.03,12),gr,.25,1.0,-.05));
+      // cedule na zdi + plakát
+      g.add(mesh(new THREE.PlaneGeometry(1.7,.42),new THREE.MeshBasicMaterial({transparent:true,map:canvasTex(512,128,(c,w,h)=>{c.fillStyle="#1f6f5a";c.beginPath();c.roundRect(4,4,w-8,h-8,20);c.fill();labCross(c,64,h/2,40);c.fillStyle="#fff";c.font="900 64px 'Big Shoulders Display','Arial Black',sans-serif";c.textBaseline="middle";c.fillText("LABORATOŘ",120,h/2+4)})}),0,3.62,-1.3));
+      g.add(mesh(new THREE.PlaneGeometry(.72,.98),new THREE.MeshBasicMaterial({map:canvasTex(256,350,(c,w,h)=>{c.fillStyle="#fff";c.fillRect(0,0,w,h);c.strokeStyle="#1f9a5a";c.lineWidth=8;c.strokeRect(6,6,w-12,h-12);c.fillStyle="#1f6f5a";c.font="900 34px 'Big Shoulders Display','Arial Black',sans-serif";c.textAlign="center";c.fillText("KREVNÍ",w/2,52);c.fillText("SKUPINY",w/2,88);
+        [["A","#ff5a6a"],["B","#5ab0ff"],["AB","#c58aff"],["0","#ffd23f"]].forEach(([t,col],i)=>{const x=70+(i%2)*116,y=150+Math.floor(i/2)*110;c.fillStyle=col;c.beginPath();c.moveTo(x,y-40);c.quadraticCurveTo(x+34,y,x+30,y+18);c.arc(x,y+18,30,0,Math.PI);c.quadraticCurveTo(x-34,y,x,y-40);c.fill();c.fillStyle="#fff";c.font="900 30px Arial";c.fillText(t,x,y+30)})})}),1.55,2.8,-1.27));
+      g.userData.tick=now=>{dna.rotation.y=now/1400;led.material.color.setHex(Math.floor(now/500)%2?0x3fff9a:0x1a8a50)};
     }
     if(kind==="raptor"){
       // velociraptor: stojí v pozoru, otevírá tlamu a švihá ocasem
@@ -1588,6 +1630,7 @@ const Game=(()=>{
     const isB=(occ.extras||[]).includes("barca");const sm0=sofaMats[Math.floor(r()*sofaMats.length)];const sm=isB?barcaSofaMat:sm0;sofaParts.forEach(p=>p.material=sm);wallIn.material=isB?barcaWallMat:wallMat0;
     plant.visible=r()<.7;shelf.visible=r()<.75;picFrame.visible=r()<.8;cases.forEach(c=>c.visible=r()<.7);
     const isC=(occ.extras||[]).includes("club");if(isC){wallIn.material=clubWallMat;sofaParts.forEach(p=>p.material=clubSofaMat);plant.visible=shelf.visible=picFrame.visible=false;cases.forEach(c=>c.visible=false)}rug.visible=!isC;floorIn.material=isC?clubFloorMat:floorMat0;warm.color.setHex(isC?0xc25bff:0xffd29a);
+    const isLab=(occ.extras||[]).includes("lab");lampG.visible=!isLab;if(isLab&&!isC){shelf.visible=false;wallIn.material=labWallMat;sofaParts.forEach(p=>p.material=labSofaMat);picFrame.visible=false;cases.forEach(c=>c.visible=false);warm.color.setHex(0xf2fbff)}
     const isMU=(occ.extras||[]).includes("manutd");if(isMU&&!isC){wallIn.material=muWallMat;sofaParts.forEach(p=>p.material=muSofaMat);picFrame.visible=false;cases.forEach(c=>c.visible=false)}
     const isD=(occ.extras||[]).includes("diamond");if(isD&&!isC){wallIn.material=diaWallMat;sofaParts.forEach(p=>p.material=diaSofaMat);picFrame.visible=false;cases.forEach(c=>c.visible=false);warm.color.setHex(0xfff0d8)}
     extrasSlot.clear();extrasNow=(occ.extras||[]).map(k=>{const g=buildExtra(k);extrasSlot.add(g);return g});
@@ -1768,6 +1811,7 @@ const Game=(()=>{
     if(center!==lastCenter){updatePool(Math.max(1,center),false);lastCenter=center}
     if(!reduce)for(const sl of slots)if(sl.barca.visible&&sl.g.visible){const u=sl.barcaTop.userData;u.ball.rotation.y=now/700;u.ball.position.y=.95+Math.abs(Math.sin(now/380))*.18;u.flags.forEach((f,i)=>{f.rotation.y=Math.sin(now/260+i)*.35;f.scale.x=1-Math.abs(Math.sin(now/330+i))*.12})}
     if(!reduce)for(const sl of slots)if(sl.paris.visible&&sl.g.visible){const f=sl.eiffel.userData.flag;f.rotation.y=Math.sin(now/260)*.35;f.scale.x=1-Math.abs(Math.sin(now/330))*.12}
+    if(!reduce)for(const sl of slots)if(sl.labG.visible&&sl.g.visible)sl.labBeacon.material.emissiveIntensity=.4+.6*Math.max(0,Math.sin(now/260));
     if(!reduce)for(const sl of slots)if(sl.dia.visible&&sl.g.visible){const d=sl.diaGem;d.rotation.y=now/900;d.position.y=6.95+Math.sin(now/600)*.12;d.userData.halo.material.opacity=.55+Math.sin(now/240)*.25;for(const q of d.userData.small)q.rotation.y=-now/700}
     if(!reduce)for(const sl of slots)if((sl.gold||sl.dia.visible)&&sl.g.visible)for(const sp of sl.sparks.children){const v=Math.max(0,Math.sin(now/1000*sp.userData.sp+sp.userData.ph));sp.material.opacity=Math.pow(v,10);sp.scale.setScalar(.25+.55*Math.pow(v,4))}
     const focusN=z<.5&&center>0?center:(z<.5?(center===LOUNGE?-3:0):-1);   // -3 = přiblížená herna
@@ -2891,7 +2935,7 @@ function bindIg(A){
 }
 let ADMIN_REC=null,ADMIN_COAL=null;
 let TFILTER="",RELINK=null;
-let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"],["club","Noční klub (neony, disko koule, DJ)"],["diamond","Diamantový vagon (diamant na střeše, červený koberec)"],["raptor","Velociraptor"],["manutd","Manchester United (červený vagon, šála, dres)"],["blackpink","Plakáty BLACKPINK"],["xmas","Vánoční stromeček s dárky"],["dumbbells","Činky a stojan"],["bff","Místo pro nejlepší kamarádku"]];
+let XOPEN=null;const EXTRA_LIST=[["bazen","Bazén"],["terarium","Terárium (had, želva, ještěrka)"],["monalisa","Mona Lisa"],["barca","Barça vagón (pruhy, míč, dres na zdi)"],["mtb","Černé celoodpružené MTB kolo"],["club","Noční klub (neony, disko koule, DJ)"],["diamond","Diamantový vagon (diamant na střeše, červený koberec)"],["raptor","Velociraptor"],["manutd","Manchester United (červený vagon, šála, dres)"],["blackpink","Plakáty BLACKPINK"],["xmas","Vánoční stromeček s dárky"],["dumbbells","Činky a stojan"],["bff","Místo pro nejlepší kamarádku"],["lab","Laboratoř / zdravotnický vagon"]];
 function ticketsCardHtml(){
   if(!ONLINE){
     return `<div class="card"><h3>Jízdenky</h3>
