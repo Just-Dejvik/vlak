@@ -6,7 +6,7 @@ from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
-URL = os.environ.get("VLAK_URL", "http://localhost:3457/")
+URL = os.environ.get("VLAK_URL", "http://localhost:3457/?q=3")
 NICKS = ["jana.n", "petr_k", "eva.v", "ondra.m", "klara.z", "tom_b", "misa.r", "adam_j"]
 AV = ["#c4453a", "#2f6f9f", "#3f8a5c", "#d9a13b", "#7a4fa3", "#e07a9b", "#2b2f3a", "#e8e0cc"]
 HATS = ["koruna", "ksilt", "klobouk", "cepice", "zadna", "koruna", "ksilt", "klobouk"]

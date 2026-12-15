@@ -47,7 +47,7 @@ async def mkpage(b):
     await pg.route("**/three.min.js", lambda r: r.fulfill(body=THREE, content_type="application/javascript"))
     await pg.route("https://fonts.*/**", lambda r: r.abort())
     await pg.route("**/__f/*", lambda r: r.fulfill(body=FONTS[r.request.url.rsplit("/", 1)[1]], content_type="font/ttf"))
-    await pg.goto(os.environ.get("VLAK_URL", "http://localhost:3457/"), wait_until="domcontentloaded")
+    await pg.goto(os.environ.get("VLAK_URL", "http://localhost:3457/?q=3"), wait_until="domcontentloaded")
     for _ in range(40):
         await pg.evaluate("__step(33.33)")
         await pg.wait_for_timeout(50)
