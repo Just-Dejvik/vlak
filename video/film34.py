@@ -14,7 +14,7 @@ film30.N = 3064
 
 LEN = {"c1_10k": 4.27, "c2_reveal": 2.8, "c3_detail": 3.46, "c4_horn": 2.74, "c5_fast": 3.1, "c6_goal": 4.88, "c7_share": 3.0, "c8_end": 2.75}
 ORDER = list(LEN)
-LO = -.4   # posun lokomotivy ve světě
+LO = 2.4   # posun lokomotivy ve světě (LOCO_X na webu)
 EXTRA = film32.EXTRA + r"""
 .goal-chip,.stat.snd{display:none!important}
 .stamp34{position:absolute;left:0;right:0;top:700px;text-align:center}
@@ -62,7 +62,7 @@ async def shot(name, b):
         await setfull(pg, '<canvas id="fw" width="1080" height="1920"></canvas><div id="dim" style="position:absolute;inset:0;background:rgba(12,20,40,.35)"></div>'
                           '<div class="sub32" id="s0" style="top:640px">Je nás</div><div class="big34" id="n0" style="top:720px">0</div>'
                           '<div class="stamp34"><span id="st">UPGRADE</span></div>')
-        K = path([(0, 27, 7.5, 22, 7.5, 3.3, 0), (4.27, 23, 6.5, 18.5, 8, 3.4, 0)])
+        K = path([(0, 29.8, 7.5, 22, 10.3, 3.3, 0), (4.27, 25.8, 6.5, 18.5, 10.8, 3.4, 0)])
         js = ("window.__cp=PATH(%s,t);const n=Math.round(9990+10*E(Math.min(1,t/1.0)));document.getElementById('n0').textContent=Math.floor(n/1000)+' '+String(n%%1000).padStart(3,'0');"
               "const a=t<1.97;for(const id of ['n0','s0'])document.getElementById(id).style.opacity=a?1:0;document.getElementById('dim').style.opacity=a?1:.25;"
               "{const e=document.getElementById('n0');e.style.transform=`scale(${t<1?.92+t*.08:(t<1.15?1+.1*Math.sin((t-1)/.15*Math.PI):1)})`}"
@@ -101,7 +101,7 @@ async def shot(name, b):
         ctx, pg = await page(b)
         streaks = "".join(f'<b style="top:{200 + i * 97 % 1500}px;width:{260 + (i * 53) % 300}px;left:{(i * 211) % 1080}px"></b>' for i in range(16))
         await setfull(pg, f'<div class="speed34" id="sp">{streaks}</div>')
-        K = path([(0, 6, 4.2, 10.5, -6, 2.6, 0), (3.1, -150, 4.2, 10.5, -162, 2.6, 0)])
+        K = path([(0, 4, 4.2, 10.5, -8, 2.6, 0), (3.1, -150, 4.2, 10.5, -162, 2.6, 0)])
         js = ("window.__cp=PATH(%s,t);const sp=document.getElementById('sp');sp.style.opacity=Math.min(1,t/.3)*.8;[...sp.children].forEach((b,i)=>{const w=1080+600;b.style.transform=`translateX(${((i*211-t*2600)%%w+w)%%w-600}px)`})") % K
         await pg.evaluate(fx(ease + js))
         await pg.evaluate(ov('<div class="eb">Celý web je</div><div class="ttl"><y>rychlejší</y></div>'))
@@ -111,7 +111,7 @@ async def shot(name, b):
         dots = "".join(f'<span class="rdot{" end" if km == 3383 else ""}" style="left:{km / 3383 * 100:.2f}%"><u>{nm}</u></span>' for nm, km in STOPS)
         await setfull(pg, f'<div class="route34" id="rt"><div class="gk">Další cíl</div><div class="gv"><b>Barcelona</b> · už jen kousek</div>'
                           f'<div class="rbar"><i id="bf"></i>{dots}{TRAIN_SVG}</div></div>')
-        K = path([(0, 22, 9, 26, 2, 3, 0), (4.88, 14, 8.5, 25, -4, 3, 0)])
+        K = path([(0, 24.8, 9, 26, 4.8, 3, 0), (4.88, 16.8, 8.5, 25, -1.2, 3, 0)])
         js = ("window.__cp=PATH(%s,t);const p=(2600+564*E(Math.min(1,Math.max(0,(t-.4)/1.4))))/3383*100;document.getElementById('bf').style.width=p+'%%';document.getElementById('trn').style.left=p+'%%';"
               "{const e=document.querySelector('.rdot.end');const k=1+.18*Math.max(0,Math.sin((t-2.3)*7));e.style.transform=`scale(${t>2.3?k:1})`}") % K
         await pg.evaluate(fx(ease + js + pop("rt", .12, False)))
@@ -122,7 +122,7 @@ async def shot(name, b):
         av = "".join(f'<i id="a{i}" style="background:{c}">{l}</i>' for i, (c, l) in enumerate([("#2f6f9f", "M"), ("#e0702c", "K"), ("#2fae5a", "J"), ("#b3202a", "T")]))
         await setfull(pg, '<div class="share34" id="sh"><div class="h">Pošli vlak<br>kamarádům</div><div class="l"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2f6f9f" stroke-width="2.4" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>vlak-followeru.vercel.app</div>'
                           f'<div class="av">{av}</div></div>')
-        K = path([(0, -8, 5, 17, 4, 3.2, 0), (3.0, 4, 5, 18, 8, 3.2, 0)])
+        K = path([(0, -5.2, 5, 17, 6.8, 3.2, 0), (3.0, 6.8, 5, 18, 10.8, 3.2, 0)])
         await pg.evaluate(fx(ease + "window.__cp=PATH(%s,t);" % K + pop("sh", .1, False) + "".join(pop(f"a{i}", .9 + i * .18) for i in range(4))))
         await pg.evaluate(ov('<div class="eb">Tak pošli vlak</div><div class="ttl"><y>kamarádům</y></div>'))
         cues = {T(1.55): ov('<div class="eb">a dojedeme</div><div class="ttl">tam<br><y>spolu</y></div>')}
