@@ -543,9 +543,13 @@ const cest=n=>plural(n,"cestující","cestující","cestujících");
 const vag=n=>plural(n,"vagón","vagóny","vagónů");
 const nodeName=id=>S.nodes[id]?S.nodes[id].name:id;
 /* Ukazatel cíle: další milník cestujících a co se tam odemkne */
-const GOALS_DEF=[{at:3500,t:"Bazén",d:"společný vagon s bazénem přes celý vagon"},{at:4000,t:"Kino",d:"společný vagon s kinem"},{at:4500,t:"Zahrada",d:"společný vagon se zahradou"},{at:5000,t:"Překvapení",d:"velké překvapení"}];
-function goalNow(){const L=(Array.isArray(S.goals)&&S.goals.length?S.goals:GOALS_DEF).slice().sort((a,b)=>a.at-b.at);const n=S.followers|0;let prev=Math.floor(n/500)*500;
-  let g=L.find(x=>x.at>n);if(!g){const at=(Math.floor(n/500)+1)*500;g={at,t:"Speciální vagon",d:"speciální vagon"}}const i=L.indexOf(g);if(i>0&&L[i-1].at<=n)prev=L[i-1].at;else if(i===0)prev=Math.min(prev,g.at-500);
+const GOALS_DEF=[{at:4000,t:"Překvapení",d:"odhalíme překvapení"},{at:5000,t:"Speciální vagon",d:"otevřeme speciální vagon"}];
+function routeEndKm(){const r=S.route||[];let c=0;for(let i=1;i<r.length;i++){const e=(S.edges||[]).find(e=>(e[0]===r[i-1]&&e[1]===r[i])||(e[1]===r[i-1]&&e[0]===r[i]));if(!e)return 0;c+=+e[2]}return c}
+function goalNow(){const n=S.followers|0,r=S.route||[];
+  // hlavní cíl: konečná naplánované trasy (např. „Dojedeme do Barcelony“)
+  if(r.length>1){const end=r[r.length-1],km=routeEndKm(),need=km?needFor(km):0;if(need>0){const at=n+need,from0=Math.max(0,Math.ceil((km-bonusKmNow())/kmPer())-1000);return{at,t:`Dojedeme do ${genitive(end)}`,d:`dojedeme do ${genitive(end)}`,need,p:Math.max(0,Math.min(1,(n-from0)/Math.max(1,at-from0))),place:nodeName(end)}}}
+  const L=(Array.isArray(S.goals)&&S.goals.length?S.goals:GOALS_DEF).slice().sort((a,b)=>a.at-b.at);let prev=Math.floor(n/500)*500;
+  let g=L.find(x=>x.at>n);if(!g){const at=(Math.floor(n/500)+1)*500;g={at,t:"Speciální vagon",d:"otevřeme speciální vagon"}}const i=L.indexOf(g);if(i>0&&L[i-1].at<=n)prev=L[i-1].at;else if(i===0)prev=Math.min(prev,g.at-500);
   return{at:g.at,t:g.t,d:g.d||g.t,need:g.at-n,p:Math.max(0,Math.min(1,(n-prev)/Math.max(1,g.at-prev)))}}
 function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>el.hidden=true,2600)}
 function fmtDate(d){if(!d)return"";const p=d.split("-");return p.length===3?`${+p[2]}. ${+p[1]}. ${p[0]}`:d}
@@ -587,7 +591,7 @@ function info(){
 const bonusKmNow=()=>Math.max(0,+S.bonusKm||0);
 const needFor=km=>Math.max(0,Math.ceil((km-bonusKmNow())/kmPer()-1e-9)-peakN());
 function locative(id){const m={praha:"Praze",kolin:"Kolíně",pardubice:"Pardubicích",hradec:"Hradci Králové",trebova:"České Třebové",brno:"Brně",olomouc:"Olomouci",ostrava:"Ostravě",breclav:"Břeclavi",hbrod:"Havlíčkově Brodě",plzen:"Plzni",cheb:"Chebu",domazlice:"Domažlicích",usti:"Ústí nad Labem",decin:"Děčíně",liberec:"Liberci",tabor:"Táboře",budejovice:"Českých Budějovicích",viden:"Vídni",berlin:"Berlíně",mnichov:"Mnichově",krakov:"Krakově",varsava:"Varšavě",budapest:"Budapešti",pariz:"Paříži",londyn:"Londýně",rim:"Římě",drazdany:"Drážďanech",bratislava:"Bratislavě",katovice:"Katovicích",linec:"Linci",norimberk:"Norimberku",rezno:"Řezně",lipsko:"Lipsku",hamburk:"Hamburku",frankfurt:"Frankfurtu",zilina:"Žilině",kosice:"Košicích",vratislav:"Vratislavi",salcburk:"Salcburku",benatky:"Benátkách",milan:"Miláně",curych:"Curychu",brusel:"Bruselu",amsterdam:"Amsterdamu",kodan:"Kodani",lublan:"Lublani",zahreb:"Záhřebu",belehrad:"Bělehradě",istanbul:"Istanbulu",graz:"Štýrském Hradci",koln_r:"Kolíně nad Rýnem",zeneva:"Ženevě",neapol:"Neapoli",florencie:"Florencii",sofie:"Sofii",bukurest:"Bukurešti",atheny:"Aténách",lvov:"Lvově",kyjev:"Kyjevě"};return m[id]||nodeName(id)}
-function genitive(id){const m={pardubice:"Pardubic",kolin:"Kolína",praha:"Prahy",hradec:"Hradce Králové",trebova:"České Třebové",brno:"Brna",olomouc:"Olomouce",ostrava:"Ostravy",breclav:"Břeclavi",hbrod:"Havlíčkova Brodu",plzen:"Plzně",cheb:"Chebu",domazlice:"Domažlic",usti:"Ústí nad Labem",decin:"Děčína",liberec:"Liberce",tabor:"Tábora",budejovice:"Českých Budějovic",viden:"Vídně",berlin:"Berlína",mnichov:"Mnichova",krakov:"Krakova",varsava:"Varšavy",budapest:"Budapešti",pariz:"Paříže",londyn:"Londýna",rim:"Říma",drazdany:"Drážďan",bratislava:"Bratislavy",katovice:"Katovic",linec:"Lince",norimberk:"Norimberka",rezno:"Řezna",lipsko:"Lipska",hamburk:"Hamburku",frankfurt:"Frankfurtu",zilina:"Žiliny",kosice:"Košic",vratislav:"Vratislavi",salcburk:"Salcburku",benatky:"Benátek",milan:"Milána",curych:"Curychu",brusel:"Bruselu",amsterdam:"Amsterdamu",kodan:"Kodaně",lublan:"Lublaně",zahreb:"Záhřebu",belehrad:"Bělehradu",istanbul:"Istanbulu",graz:"Štýrského Hradce",koln_r:"Kolína nad Rýnem",zeneva:"Ženevy",neapol:"Neapole",florencie:"Florencie",sofie:"Sofie",bukurest:"Bukurešti",atheny:"Atén",lvov:"Lvova",kyjev:"Kyjeva"};return m[id]||nodeName(id)}
+function genitive(id){const m={barcelona:"Barcelony",lyon:"Lyonu",madrid:"Madridu",valencia:"Valencie",pardubice:"Pardubic",kolin:"Kolína",praha:"Prahy",hradec:"Hradce Králové",trebova:"České Třebové",brno:"Brna",olomouc:"Olomouce",ostrava:"Ostravy",breclav:"Břeclavi",hbrod:"Havlíčkova Brodu",plzen:"Plzně",cheb:"Chebu",domazlice:"Domažlic",usti:"Ústí nad Labem",decin:"Děčína",liberec:"Liberce",tabor:"Tábora",budejovice:"Českých Budějovic",viden:"Vídně",berlin:"Berlína",mnichov:"Mnichova",krakov:"Krakova",varsava:"Varšavy",budapest:"Budapešti",pariz:"Paříže",londyn:"Londýna",rim:"Říma",drazdany:"Drážďan",bratislava:"Bratislavy",katovice:"Katovic",linec:"Lince",norimberk:"Norimberka",rezno:"Řezna",lipsko:"Lipska",hamburk:"Hamburku",frankfurt:"Frankfurtu",zilina:"Žiliny",kosice:"Košic",vratislav:"Vratislavi",salcburk:"Salcburku",benatky:"Benátek",milan:"Milána",curych:"Curychu",brusel:"Bruselu",amsterdam:"Amsterdamu",kodan:"Kodaně",lublan:"Lublaně",zahreb:"Záhřebu",belehrad:"Bělehradu",istanbul:"Istanbulu",graz:"Štýrského Hradce",koln_r:"Kolína nad Rýnem",zeneva:"Ženevy",neapol:"Neapole",florencie:"Florencie",sofie:"Sofie",bukurest:"Bukurešti",atheny:"Atén",lvov:"Lvova",kyjev:"Kyjeva"};return m[id]||nodeName(id)}
 
 /* tickets */
 function loadMy(){try{const s=lsGet(MYKEY);myTicket=s?JSON.parse(s):null}catch(e){myTicket=null}}
@@ -1906,7 +1910,7 @@ function renderHud(){
   const nb=$("#sNextBtn");$("#sNextBar").parentElement.hidden=I.head.waiting;
   if(I.head.waiting){$("#sNextK").textContent="Hlasuje se";$("#sNext").textContent=`Kudy z ${genitive(I.head.node)}?`;nb.dataset.open="hlasovani"}
   else{$("#sNextK").textContent="Další stanice";nb.dataset.open="trasa";const need=needFor(I.head.leg.start+I.head.leg.km);$("#sNext").textContent=`${nodeName(I.head.leg.to)} · ${fmt(need)}`;$("#sNextBar").style.width=(I.head.t*100).toFixed(1)+"%"}
-  {const G=goalNow(),el=$("#goalChip");el.hidden=!G;if(G){$("#gAt").textContent=fmt(G.at);$("#gNeed").textContent=`chybí ${fmt(G.need)}`;$("#gUn").textContent=`Odemkne: ${G.t}`;$("#gBar").style.width=(G.p*100).toFixed(1)+"%"}}
+  {const G=goalNow(),el=$("#goalChip");el.hidden=!G;if(G){$("#gAt").textContent=G.place||fmt(G.at);$("#gNeed").textContent=`chybí ${fmt(G.need)}`;$("#gUn").textContent=G.place?`${G.t} při ${fmt(G.at)} cestujících`:`Odemkne: ${G.t}`;$("#gBar").style.width=(G.p*100).toFixed(1)+"%"}}
   $("#voteDot").hidden=!(S.vote&&S.vote.options&&S.vote.options.length);
   $("#localChip").hidden=!localDraft||ONLINE;
   const mine=$("#dMine");$("#dMineL").textContent=myTicket?"Můj vagón":"Nastoupit";mine.classList.toggle("hot",!myTicket);
@@ -1923,7 +1927,7 @@ function setCtx(focusN,center){
 }
 if(Game.ok)Game.onFocus(setCtx);
 if(Game.ok){$("#sndBtn").onclick=()=>Game.sound(!Game.sound());Game.sound(Game.sound())}else $("#sndBtn").hidden=true;
-$("#goalChip").onclick=()=>{const G=goalNow();if(!G)return;toast(`Až nás bude ${fmt(G.at)}, otevřeme ${G.d}. Pošli vlak kamarádům!`);if(navigator.share)setTimeout(()=>navigator.share({title:"Vlak followerů",text:`Pomoz nám dojet na ${fmt(G.at)} cestujících! Nastup do vlaku:`,url:location.origin}).catch(()=>{}),900)};
+$("#goalChip").onclick=()=>{const G=goalNow();if(!G)return;toast(`Až nás bude ${fmt(G.at)}, ${G.d}. Pošli vlak kamarádům!`);if(navigator.share)setTimeout(()=>navigator.share({title:"Vlak followerů",text:G.place?`Pomoz nám ${G.d}! Nastup do vlaku:`:`Pomoz nám dojet na ${fmt(G.at)} cestujících! Nastup do vlaku:`,url:location.origin}).catch(()=>{}),900)};
 $("#loungeChip").onclick=()=>{if(!Game.ok)return;if(Game.overview&&Game.overview())Game.setOverview(false);Game.lounge()};
 function editMode(){if(isPhone()){$("#sheet").classList.add("half");Game.setShift(.2)}const c=$("#tvujCestujici");if(c)c.scrollIntoView({block:"start"})}
 $("#editBtn").onclick=()=>{openSheet("jizdenka");editMode()};
