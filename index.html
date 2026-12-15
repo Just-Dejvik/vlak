@@ -692,7 +692,8 @@ const Game=(()=>{
 
   const WL=12,GAP=.9,STEP=WL+GAP,LOUNGE=-1;
   const LX=-WL/2-GAP;   // společenský vagón (herna) hned za lokomotivou
-  const wagonX=n=>n===LOUNGE?LX:n<=0?6.6:-n*STEP-WL/2-GAP;
+  const LOCO_X=2.4; // lokomotiva posunutá dopředu, aby tendr nezajížděl do herny
+  const wagonX=n=>n===LOUNGE?LX:n<=0?LOCO_X+7:-n*STEP-WL/2-GAP;
   let N=1;
 
   const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.8,metalness:.05,flatShading:true});
@@ -1040,13 +1041,13 @@ const Game=(()=>{
     for(const z of [-1,1]){LA(mesh(box(.26,.3,.26),darkMat,15.2,cy+1.2,z*1.25));LA(mesh(new THREE.CircleGeometry(.08,14),new THREE.MeshBasicMaterial({color:0x5dff9a}),15.34,cy+1.2,z*1.25),0,HP,0)}
     // nápis na bočnici lávky
     for(const z of [-1,1])LA(mesh(new THREE.PlaneGeometry(4.2,.3),textPlane(4.2,.3,(g,W,Hh)=>{g.fillStyle=PAL.line+".98)";g.font="700 34px 'IBM Plex Mono',monospace";g.textAlign="center";g.textBaseline="middle";g.fillText("GIGANT · 10 000",W/2,Hh/2+2)},768),10.5,2.24,z*2.0),0,z>0?0:Math.PI,0);
-    LOCO.chim={x:14.9-.4,y:cy+R+1.1};LOCO.steamX=14.4;
+    LOCO.chim={x:14.9+LOCO_X,y:cy+R+1.1};LOCO.steamX=14.4;
   }
   // kužel světla a reflektor (noc)
   const beamGeo=new THREE.ConeGeometry(4,26,20,1,true);beamGeo.translate(0,-13,0);
   const beam=new THREE.Mesh(beamGeo,new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));beam.position.set(LOCO.lamp.x,LOCO.lamp.y,0);beam.rotation.z=Math.PI/2+.08;loco.add(beam);
   const spot=new THREE.SpotLight(0xffd79a,0,60,.45,.6,1);spot.position.set(LOCO.lamp.x,LOCO.lamp.y,0);spot.target.position.set(40,0,0);loco.add(spot);loco.add(spot.target);
-  loco.position.x=-.4;
+  loco.position.x=LOCO_X;
   mergeStatic(loco,new Set([driverSlot,spot.target,...LOCO.wheels.map(w=>w.m),...LOCO.rods.flatMap(r=>[r.cpl,r.main,r.cross,r.prod])]));
 
   /* ---------- ZVUK: houkačka a jemný zvuk jízdy (lze vypnout, pamatuje si volbu) ---------- */
@@ -1824,7 +1825,7 @@ const Game=(()=>{
       const place=(o,ox,xb,xf)=>{const sb=xb-XE-P,sf=xf-XE-P;if(sf<=0){o.position.x=ox-P;o.position.y=0;o.rotation.z=0;return}
         const B=cur(sb),F=cur(sf);const a=Math.atan2(F[1]-B[1],F[0]-B[0]);const d=ox-xb,ca=Math.cos(a),sa=Math.sin(a);const sw=sf>0?Math.sin(t1*.9+ox*.05)*.01*(1-u):0;
         o.position.x=B[0]+d*ca;o.position.y=B[1]+d*sa;o.rotation.z=a+sw};
-      place(loco,-.4,-3.4,15.6);for(const s of slots){if(!s.g.visible)continue;const wx=wagonX(s.n);place(s.g,wx,wx-WL/2,wx+WL/2)}
+      place(loco,LOCO_X,LOCO_X-3,LOCO_X+16.4);for(const s of slots){if(!s.g.visible)continue;const wx=wagonX(s.n);place(s.g,wx,wx-WL/2,wx+WL/2)}
       boom.updateMatrixWorld();const tip=new THREE.Vector3(bl,0,0).applyMatrix4(boom.matrixWorld);
       const hs=slots.find(q=>q.g.visible&&wagonX(q.n)+WL/2-XE-P>0&&wagonX(q.n)-WL/2-XE-P<=0)||slots.find(q=>q.n===1);
       if(hs){hs.g.updateMatrixWorld();ropeTo(ropes[0],tip,new THREE.Vector3(WL/2-1.5,4.6,-.2).applyMatrix4(hs.g.matrixWorld))}
@@ -1838,7 +1839,7 @@ const Game=(()=>{
         if(wp){const dz=18+z*40;camera.position.set(wp.x+dz*.55,wp.y+3+z*6,dz);camera.lookAt(wp.x,wp.y,0)}
         if(focusN>0&&!hangToast){hangToast=true;toast("😱 Tenhle vagón visí nad propastí! Pomoz vlak vytáhnout 🪢")}}
       if(rescueCam){const t2=now/1000,op=RO&&RO.isOpen();const uu=RPshow;camera.position.set(XE+58+Math.sin(t2*.2)*4,-16+uu*14,52);camera.lookAt(XE+4-uu*6,(op?-46:-30)*(1-uu)-(op?14:4)*uu,-6)}}
-    else if(loco.position.y!==0||loco.position.x!==-.4){loco.position.set(-.4,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.x=wagonX(s.n);s.g.position.y=0;s.g.rotation.z=0}}
+    else if(loco.position.y!==0||loco.position.x!==LOCO_X){loco.position.set(LOCO_X,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.x=wagonX(s.n);s.g.position.y=0;s.g.rotation.z=0}}
     for(const s of slots)if(s.hero.visible){const r=now/260;s.beams.forEach((b,i)=>b.rotation.y=r+i*1.4)}
     if(!reduce)for(const c of clouds){c.sp.position.x+=c.v*dt;if(c.sp.position.x>520)c.sp.position.x-=1040}
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
