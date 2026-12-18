@@ -15,7 +15,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#bcd6ea}canvas{display
 <div class="tag3" id="tagL" style="background:#c99a1e">Poklad</div>
 <div class="tag3" id="tagR" style="background:#c4262e">Santa</div>
 <script src="/three.min.js"></script>
-<script>
+<script>/*XTRAIN*/
 Promise.all([document.fonts.load('900 92px BS'),document.fonts.load('800 58px IS')]).then(()=>{
 const W=innerWidth,H=innerHeight;
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(1);renderer.setSize(W,H);
@@ -140,38 +140,48 @@ const flakes=new THREE.Points(flG,new THREE.PointsMaterial({map:flTex,size:.35,t
 function snow(t){const c=camera.position;
   flakes.position.set(c.x,c.y-12,c.z);const a=flG.attributes.position.array;for(let i=0;i<FL;i++){a[i*3+1]=((30-((t*flS[i]*1.6+i*.37)%30)))%30;a[i*3]=((i*7.31)%60)-30+Math.sin(t*.7+i)*.6}flG.attributes.position.needsUpdate=true}
 
-/* ---------- vlak (černá „Gigant“ se stříbrnou dýmnicí) ---------- */
+/* ---------- vlak: skutečné modely z webu (Gigant + vagony + zlaté vagony), exportované ze scény webu ---------- */
+const trainEnv=(()=>{try{const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
+    const sg=new THREE.SphereGeometry(10,48,24);const p=sg.attributes.position,col=[];
+    const top=new THREE.Color(0x3d8bd8),hor=new THREE.Color(0xeef6ff),gnd=new THREE.Color(0xdfe8ee),c=new THREE.Color();
+    for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>=0)c.copy(hor).lerp(top,Math.pow(y,.55));else c.copy(hor).lerp(gnd,Math.min(1,-y*5));col.push(c.r,c.g,c.b)}
+    sg.setAttribute("color",new THREE.Float32BufferAttribute(col,3));es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
+    const lm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});lm.color.setScalar(4);
+    const sunB=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),lm);sunB.position.set(-5,7,5);es.add(sunB);
+    const box1=new THREE.Mesh(new THREE.PlaneGeometry(16,1.4),lm);box1.position.set(0,8,3);box1.rotation.x=Math.PI/2;es.add(box1);
+    const t=pm.fromScene(es,.03).texture;pm.dispose();return t}catch(e){return null}})();
+const goldEnv=(()=>{const face=(top,mid,bot,band)=>{const c=document.createElement("canvas");c.width=c.height=64;const g=c.getContext("2d");const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,top);gr.addColorStop(.5,mid);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,64,64);if(band){g.fillStyle="rgba(255,255,255,.95)";g.fillRect(0,22,64,7)}return c};
+    const side=face("#cfe8ff","#fff7e0","#6d5a3a",true),t=new THREE.CubeTexture([side,face("#cfe8ff","#fff7e0","#6d5a3a",false),face("#ffffff","#ffffff","#fff4d0"),face("#5a4a30","#4a3a20","#3a2a10"),side,face("#cfe8ff","#fff1cc","#6d5a3a",false)]);t.needsUpdate=true;return t})();
+const OL=new THREE.ObjectLoader();
+const fixEnv=o=>{o.traverse(c=>{const ms=c.material?(Array.isArray(c.material)?c.material:[c.material]):[];for(const m of ms){const e=m.userData&&m.userData.env;if(e==='train')m.envMap=trainEnv;else if(e==='gold')m.envMap=goldEnv;m.needsUpdate=true}});return o};
+const parse=j=>{const o=fixEnv(OL.parse(j));o.position.set(0,0,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();return o};
+const XLOCO=parse(XT.loco),XWAG=XT.wag.map(parse),XGOLD=parse(XT.gold);
+// oprava: střecha (oblouk) se v exportu otočila napříč – srovnat podél vagonu a vycentrovat
+[...XWAG,XGOLD].forEach(W=>{const B=new THREE.Box3(),C=new THREE.Vector3();W.updateMatrixWorld(true);W.traverse(c=>{if(!c.isMesh||c.geometry.type!=='ExtrudeGeometry')return;B.setFromObject(c);if(B.max.z-B.min.z>B.max.x-B.min.x+2){c.rotation.y+=Math.PI/2;c.updateMatrixWorld(true);B.setFromObject(c);B.getCenter(C);c.position.x-=C.x;c.position.z-=C.z}})});
 const train=new THREE.Group();scene.add(train);
 const loco=new THREE.Group();train.add(loco);
-{const blk=M(0x17191d,{roughness:.35,metalness:.4}),dark=M(0x1e2228,{roughness:.6}),red=M(0xb3202a,{roughness:.5}),silv=M(0x8a9098,{metalness:.7,roughness:.3}),brass=M(0xc9973f,{metalness:.7,roughness:.3});
- loco.add(mesh(box(2.6,.5,9.2),dark,0,1.05,0));
- const boiler=mesh(cyl(1.2,1.2,5.6,20),blk,0,2.4,-1.4);boiler.rotation.x=Math.PI/2;loco.add(boiler);
- for(const z of [-3.3,-1.6,.1]){const b=mesh(cyl(1.23,1.23,.12,20),silv,0,2.4,z);b.rotation.x=Math.PI/2;loco.add(b)}
- const front=mesh(cyl(1.26,1.26,.6,20),silv,0,2.4,-4.35);front.rotation.x=Math.PI/2;loco.add(front);
- const lamp=mesh(cyl(.34,.38,.34,14),M(0xfff2b0,{emissive:0xffd25a,emissiveIntensity:1.3}),0,2.55,-4.75);lamp.rotation.x=Math.PI/2;loco.add(lamp);
- loco.add(mesh(cyl(.35,.45,1.3,14),blk,0,4.0,-3.4));loco.add(mesh(cyl(.5,.38,.25,14),M(0xc8703a,{metalness:.8,roughness:.3}),0,4.75,-3.4));
- loco.add(mesh(sph(.45,14,10),blk,0,3.55,-1.0));loco.add(mesh(sph(.4,14,10),blk,0,3.5,.4));loco.add(mesh(sph(.18,10,8),brass,0,3.8,-2.4));
- loco.add(mesh(box(2.9,2.6,2.8),blk,0,3.0,2.6));loco.add(mesh(box(3.3,.25,3.3),red,0,4.4,2.6));loco.add(mesh(box(3.32,.12,3.32),snowM,0,4.6,2.6));
- for(const x of [-1.46,1.46])loco.add(mesh(box(.04,1,1.1),M(0xfff4cc,{emissive:0xffd28a,emissiveIntensity:.5}),x,3.4,2.4));
- const cc=mesh(cyl(.05,1.5,1.2,4),red,0,.8,-5.0);cc.rotation.x=-Math.PI/2.4;cc.rotation.y=Math.PI/4;loco.add(cc);
- loco.add(mesh(box(2.8,.4,.3),red,0,1.15,-4.7));
- const wheels=[];for(const z of [-2.8,-1.3,.2,1.7])for(const x of [-1.25,1.25]){const w=mesh(cyl(.75,.75,.22,18),red,x,.78,z);w.rotation.z=Math.PI/2;loco.add(w);wheels.push(w);
-   const hub=mesh(cyl(.22,.22,.26,10),silv,x,.78,z);hub.rotation.z=Math.PI/2;loco.add(hub)}
- loco.userData.wheels=wheels;
- const rod=mesh(box(.08,.12,4.8),M(0x9aa0a8,{metalness:.8}),1.42,.78,-.55);loco.add(rod);const rod2=rod.clone();rod2.position.x=-1.42;loco.add(rod2);loco.userData.rods=[rod,rod2];
-}
-const wagCols=[0xd4361f,0x2f6f9f,0x3f8a5c,0xf0a03a,0x7a4fa3,0x2b9fc2,0xc4453a,0xe24a7a];
-const WAG=[];const WL=12.2;
-for(let i=0;i<16;i++){const w=new THREE.Group();const col=M(wagCols[i%8],{roughness:.55});const dark=M(0x2b3440);
-  w.add(mesh(box(2.8,2.5,WL-.6),col,0,2.45,0));
-  w.add(mesh(box(3.1,.22,WL-.3),M(0x6b7078),0,3.8,0));w.add(mesh(box(2.6,.22,WL-.8),snowM,0,4.0,0));
-  for(let k=0;k<5;k++)for(const x of [-1.41,1.41])w.add(mesh(box(.04,.9,1.3),M(0xfff4cc,{emissive:0xffe08a,emissiveIntensity:.45}),x,2.85,-4.4+k*2.2));
-  w.add(mesh(box(2.4,.35,WL-1),dark,0,1.05,0));
-  for(const z of [-4,4])for(const x of [-1.15,1.15]){const wh=mesh(cyl(.5,.5,.2,14),dark,x,.62,z);wh.rotation.z=Math.PI/2;w.add(wh)}
-  w.position.z=4.5+WL/2+i*WL;train.add(w);WAG.push(w)}
-const GOLDT=new THREE.MeshStandardMaterial({color:0xffc93a,metalness:.35,roughness:.28,emissive:0x7a4a00,emissiveIntensity:.42});const ORIG=new Map();
-train.traverse(o=>{if(o.isMesh)ORIG.set(o,o.material)});
-window.GOLDTRAIN=on=>{for(const [o,m] of ORIG){const keep=m.emissive&&m.emissiveIntensity>=.3&&m.emissive.getHex()!==0;o.material=on&&!keep?GOLDT:m}};
+const LW=new THREE.Group();LW.rotation.y=Math.PI/2;LW.position.z=11.8;loco.add(LW);LW.add(XLOCO);
+const LWH=[],RODS={1:{},'-1':{}},WWH=[];
+const isWheel=g=>g.isGroup&&g.children[0]&&g.children[0].isMesh&&Array.isArray(g.children[0].material)&&g.children[0].geometry.type==="CylinderGeometry";
+XLOCO.traverse(o=>{if(isWheel(o))LWH.push({m:o,r:o.children[0].geometry.parameters.radiusTop});
+  if(o.isMesh&&!Array.isArray(o.material)){const gp=o.geometry.parameters||{},sd=o.position.z>0?1:-1;
+    if(o.geometry.type==="BoxGeometry"){if(Math.abs(gp.width-5.9)<.01)RODS[sd].cpl=o;else if(Math.abs(gp.width-3.2)<.01&&Math.abs(gp.height-.2)<.01)RODS[sd].main=o;else if(Math.abs(gp.width-.5)<.01&&Math.abs(gp.height-.34)<.01)RODS[sd].cross=o}
+    if(o.geometry.type==="CylinderGeometry"&&Math.abs(gp.radiusTop-.055)<.001&&Math.abs(gp.height-1.6)<.01)RODS[sd].prod=o}});
+const LP={mx:10.4,my:1.03,dr:.98,cy:1.6,ml:3.2,pl:1.6,cplX:9.45,cr:.5};
+function locoAnim(travel){for(const w of LWH)w.m.rotation.z=-travel/w.r;
+  for(const [k,R] of Object.entries(RODS)){if(!R.cpl)continue;const z=+k,ph=z>0?0:Math.PI/2;const a=-travel/LP.dr+ph,ox=Math.cos(a)*LP.cr,oy=Math.sin(a)*LP.cr;
+    R.cpl.position.set(LP.cplX+ox,LP.my+oy,z*1.5);const px=LP.mx+ox,py=LP.my+oy,dy=LP.cy-py,cxh=px+Math.sqrt(LP.ml*LP.ml-dy*dy);
+    if(R.main){R.main.position.set((px+cxh)/2,(py+LP.cy)/2,z*1.6);R.main.rotation.z=Math.atan2(dy,cxh-px)}if(R.cross)R.cross.position.x=cxh;if(R.prod)R.prod.position.x=cxh+LP.pl/2}
+  for(const w of WWH)w.rotation.z=-travel/.48}
+loco.userData.wheels=[];loco.userData.rods=[];
+const WAG=[];const WL=12.9;
+for(let i=0;i<16;i++){const w=new THREE.Group();w.position.z=21.7+i*WL;train.add(w);
+  const n=XWAG[i%XWAG.length].clone(true),g=XGOLD.clone(true);for(const m of [n,g]){const r=new THREE.Group();r.rotation.y=Math.PI/2;r.add(m);w.add(r);m.traverse(o=>{if(isWheel(o))WWH.push(o)})}
+  g.visible=false;w.userData={n,g};WAG.push(w)}
+window.__DBG3=()=>{const B=new THREE.Box3();const r=[];XGOLD.traverse(c=>{if(!c.isMesh)return;B.setFromObject(c);const dx=B.max.x-B.min.x,dz=B.max.z-B.min.z;if(dz>4)r.push([c.geometry.type,dx.toFixed(1),dz.toFixed(1),B.min.y.toFixed(1),B.max.y.toFixed(1),c.parent===XGOLD,c.material.color&&c.material.color.getHexString()])});return JSON.stringify(r)};
+window.__DBG2=()=>{const B=new THREE.Box3();const r=[];XWAG[0].children.forEach((c,i)=>{B.setFromObject(c);if(!B.isEmpty())r.push([i,c.type,c.name,B.min.x.toFixed(1),B.max.x.toFixed(1),B.min.z.toFixed(1),B.max.z.toFixed(1)])});return JSON.stringify(r.filter(x=>Math.abs(+x[3])>20||Math.abs(+x[4])>20).slice(0,20))+' n='+XWAG[0].children.length};
+window.__DBG=()=>{const B=new THREE.Box3();const r=[];for(const w of WAG.slice(0,2)){B.setFromObject(w);r.push([w.userData.n.visible,w.userData.g.visible,B.min.toArray().map(v=>+v.toFixed(1)),B.max.toArray().map(v=>+v.toFixed(1))])}B.setFromObject(loco);r.push(B.min.toArray(),B.max.toArray(),train.position.z);return JSON.stringify(r)};
+window.GOLDTRAIN=on=>{for(const w of WAG){w.userData.n.visible=!on;w.userData.g.visible=on}};
 const SMOKE=[];const smokeM=new THREE.MeshStandardMaterial({color:0xe8ecef,roughness:1,transparent:true,opacity:.85,flatShading:true});
 for(let i=0;i<26;i++){const s=mesh(sph(.6,8,6),smokeM.clone(),0,-50,0,false);scene.add(s);SMOKE.push(s)}
 
@@ -179,10 +189,9 @@ for(let i=0;i<26;i++){const s=mesh(sph(.6,8,6),smokeM.clone(),0,-50,0,false);sce
 const ease=u=>u<=0?0:u>=1?1:1-Math.pow(1-u,3),inout=u=>u<=0?0:u>=1?1:u*u*(3-2*u),lerp=(a,b,u)=>a+(b-a)*u;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 let trainZ=0,leverA=0,shake=0,shot=null,t0=0;
-function setTrain(z,speed,t){trainZ=z;train.position.z=z;for(const w of loco.userData.wheels)w.rotation.x=-z/.75;
-  const ph=-z/.75;loco.userData.rods.forEach(r=>{r.position.y=.78+Math.sin(ph)*.22;r.position.z=-.55+Math.cos(ph)*.22});
+function setTrain(z,speed,t){trainZ=z;train.position.z=z;locoAnim(-z);
   for(let i=0;i<SMOKE.length;i++){const s=SMOKE[i];const life=2.4;const k=((t*(1.5+speed*.08)+i/SMOKE.length*life)%life)/life;
-    s.position.set(Math.sin(i*7)*.5*k,4.95+k*6,z-3.4+k*(1.5+speed*.18));s.scale.setScalar(.35+k*1.6);s.material.opacity=.8*(1-k)}}
+    s.position.set(Math.sin(i*7)*.5*k,6.2+k*6,z-3.1+k*(1.5+speed*.18));s.scale.setScalar(.35+k*1.6);s.material.opacity=.8*(1-k)}}
 function setLever(a){leverA=a;pivot.rotation.z=a}
 function cam(p,l,fov=50){camera.position.copy(p);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(l);
   if(shake>0){camera.position.x+=Math.sin(performance.now()*.061)*shake;camera.position.y+=Math.cos(performance.now()*.047)*shake}}
@@ -202,7 +211,7 @@ function anim(t){
 const PG0=pathAt(-1,24),PS0=pathAt(1,26);
 const SH={
   a_intro(t){const z=lerp(70,18,ease(t/2.8));const sp=Math.max(0,(1-t/2.8))*20;setTrain(z,sp,t);
-    cam(V(-9+t*.6,4.6,z+16),V(0,2.8,z-14),48);bub.style.opacity=0;tagL.style.opacity=tagR.style.opacity=0;setLever(0)},
+    cam(V(-9.5+t*.5,4.6,z-21),V(0,2.9,z+3),48);bub.style.opacity=0;tagL.style.opacity=tagR.style.opacity=0;setLever(0)},
   b_switch(t){setTrain(18,0,t+3);setLever(Math.sin(t*3)*.08);const u=ease(t/.8);
     cam(V(lerp(9,7,u),lerp(3,2.6,u),lerp(10,6.5,u)),V(3.4,1.7,2.4),lerp(55,42,u));tagL.style.opacity=tagR.style.opacity=0;bub.style.opacity=0},
   c_both(t){setTrain(18,0,t+4);const u=inout(t/2.6);
@@ -219,12 +228,13 @@ const SH={
   h_deer(t){setTrain(18,0,t+16);cam(V(SAX-2.5,3.2,SAZ+4.5),V(SAX+14+t*1.5,1.6,SAZ-20),40);tagL.style.opacity=tagR.style.opacity=0;bub.style.opacity=0},
   i_lever(t){setTrain(18,0,t+19);const a=Math.sin(t*2.4)*.34*Math.min(1,t/.6);setLever(a);
     cam(V(4.2-2.9,3.5,2.2+6.4-t*.5),V(4.6,2.3,.9),44);bub.style.opacity=0;tagL.style.opacity=tagR.style.opacity=0},
-  k_goldtrain(t){const z=lerp(46,8,t/3.4);setTrain(z,14,t);cam(V(7.5,13,z-12),V(0,1.5,z+20),44);bub.style.opacity=0;tagL.style.opacity=tagR.style.opacity=0;SPARK.forEach(s=>{})},
+  k_goldtrain(t){const z=lerp(20,-20,t/3.4);setTrain(z,14,t);cam(V(11,6.5,z+30),V(0,2.6,z+48),46);bub.style.opacity=0;tagL.style.opacity=tagR.style.opacity=0;SPARK.forEach(s=>{})},
+  z_dbg(t){setTrain(0,0,t);cam(V(40,25,60),V(0,2,60),50);bub.style.opacity=0;tagL.style.opacity=tagR.style.opacity=0},
   j_end(t){setTrain(18,0,t+22);setLever(Math.sin(t*1.2)*.12);const u=inout(t/3.4);
     cam(V(lerp(10,2,u),lerp(9,18,u),lerp(22,26,u)),V(0,0,lerp(-10,-18,u)),50);
     place(tagL,V(TRX,3.6,TRZ),0,1);place(tagR,V(SAX,3.8,SAZ),0,1);bub.style.opacity=0},
 };
-window.SHOT=(name,opts={})=>{GOLDTRAIN(name==='k_goldtrain');shot=name;t0=performance.now();if(opts.bub!==undefined)bubT.innerHTML=opts.bub;shake=0};
+window.SHOT=(name,opts={})=>{GOLDTRAIN(name==='k_goldtrain'||name==='z_dbg');shot=name;t0=performance.now();if(opts.bub!==undefined)bubT.innerHTML=opts.bub;shake=0};
 window.BUB=h=>{bubT.innerHTML=h};
 window.SHAKE=v=>{shake=v};
 function loop(now){requestAnimationFrame(loop);const t=(now-t0)/1000;anim(now/1000);if(shot&&SH[shot])SH[shot](t);sun.position.set(camera.position.x-30,50,camera.position.z+20);sun.target.position.set(camera.position.x,0,camera.position.z-20);renderer.render(scene,camera)}

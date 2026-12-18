@@ -7,7 +7,8 @@ from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ov, T = film2.ov, film3.T
-film13.PAGE = open(f"{ROOT}/xmas.html", "rb").read()
+_XT = "window.XT={loco:%s,wag:[%s],gold:%s};" % (open(f"{ROOT}/data/xtrain/loco.json").read(), ",".join(open(f"{ROOT}/data/xtrain/wag{i}.json").read() for i in range(5)), open(f"{ROOT}/data/xtrain/gold.json").read())
+film13.PAGE = open(f"{ROOT}/xmas.html", encoding="utf-8").read().replace("/*XTRAIN*/", _XT).encode()
 EXTRA = r"""
 .opt2{position:fixed;left:70px;right:70px;top:1340px;z-index:70;display:grid;grid-template-columns:1fr 1fr;gap:24px}
 .opt2 div{font:900 88px/1 BS,sans-serif;text-transform:uppercase;text-align:center;color:#fff;border-radius:26px;padding:30px 0;box-shadow:0 10px 0 rgba(0,0,0,.25);transform:scale(0)}
