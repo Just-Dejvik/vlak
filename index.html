@@ -117,12 +117,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--lamp);outline:none}
   background:linear-gradient(135deg,#2b2456,#4a2f86);color:#fff;border-radius:999px;padding:6px 14px 6px 7px;box-shadow:0 6px 18px rgba(20,10,50,.35),inset 0 0 0 1px rgba(255,106,230,.55);font:800 .92rem/1 var(--body)}
 .lounge-chip span{display:grid;text-align:left;gap:1px}.lounge-chip small{font-size:.6rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#ffb3f2}
 .lounge-chip:active{transform:scale(.96)}
+.lounge-chip[hidden]{display:none}.santa-chip{left:calc(max(12px,env(safe-area-inset-left)) + 152px);height:38px;padding:5px 12px 5px 7px;gap:6px;background:linear-gradient(135deg,#a3121f,#d8303c);box-shadow:0 6px 18px rgba(60,5,10,.35),inset 0 0 0 1px rgba(255,255,255,.4)}
 body.rs-open .lounge-chip,#game[hidden]~.lounge-chip,.boarding:not([hidden])~.lounge-chip,body.rs-open .goal-chip,#game[hidden]~.goal-chip,.boarding:not([hidden])~.goal-chip{display:none}
 .goal-chip{position:fixed;z-index:6;left:max(12px,env(safe-area-inset-left));top:calc(env(safe-area-inset-top) + 136px);display:grid;gap:3px;min-width:150px;max-width:190px;text-align:left;border:1px solid var(--line);cursor:pointer;background:var(--glass);backdrop-filter:blur(6px);border-radius:14px;padding:8px 12px 9px;color:var(--ink);font:inherit;box-shadow:0 6px 18px rgba(20,30,50,.12)}
 .goal-chip .gk{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.goal-chip .gv{font-family:var(--display);font-weight:800;font-size:1.05rem;line-height:1.05;color:var(--ink)}.goal-chip .gv b{color:var(--lamp-2)}
 .goal-chip .gbar{height:6px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden}.goal-chip .gbar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ffb23f,#ff6a3d)}.goal-chip .gu{font-size:.74rem;font-weight:700;color:var(--ink);opacity:.85;line-height:1.2}
 @media (min-width:900px){.goal-chip{top:calc(env(safe-area-inset-top) + 172px);left:24px}}
-@media (min-width:900px){.lounge-chip{top:calc(env(safe-area-inset-top) + 118px);left:24px}}
+@media (max-width:385px){.santa-chip span{display:none}.santa-chip{padding:5px 8px}}
+@media (min-width:900px){.lounge-chip{top:calc(env(safe-area-inset-top) + 118px);left:24px}.santa-chip{left:176px}}
 .stat.snd{place-items:center;padding:6px 9px;color:var(--lamp-2);pointer-events:auto}.stat.snd .no{display:none}.stat.snd.off{color:var(--muted)}.stat.snd.off .on{display:none}.stat.snd.off .no{display:block}
 .brand{display:grid;gap:2px;background:none;border:0;padding:0;text-align:left;cursor:pointer;color:var(--ink)}
 .brand b{font-family:var(--display);font-weight:900;font-size:clamp(1.5rem,5vw,2.2rem);text-transform:uppercase;line-height:.95;letter-spacing:.02em;color:#fff;text-shadow:0 2px 0 rgba(30,60,90,.35),0 4px 18px rgba(30,60,90,.35)}
@@ -397,6 +399,7 @@ body.rs-open #coalPill{display:none}
     </div>
   </div>
   <button class="lounge-chip" id="loungeChip" type="button" aria-label="Společný vagon: herna"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#1b1b22"/><circle cx="12" cy="10.5" r="4" fill="#fff"/><text x="12" y="12.4" font-size="5.6" font-weight="900" text-anchor="middle" fill="#1b1b22" font-family="Arial">8</text></svg><span><small>Společný vagon</small>Herna</span></button>
+  <button class="lounge-chip santa-chip" id="santaChip" type="button" aria-label="Santa ve vlaku" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 17C5 10 9 4.5 14.5 5c3 .3 4.600 2.600 4.500 5.500l-1.700-.8c.6 2.400 1.200 4.800 1.400 7.300z" fill="#fff" opacity=".28"/><path d="M5 16.500C5.600 10 9.200 5 14 5.200c3 .1 4.800 2.300 5 5.300l-2.200-1.200c.9 2.300 1.400 4.700 1.500 7.200z" fill="#e02a38"/><rect x="3.500" y="15.500" width="16.500" height="4.200" rx="2.100" fill="#fff"/><circle cx="19.300" cy="11.600" r="2" fill="#fff"/></svg><span>Santa</span></button>
   <button class="goal-chip" id="goalChip" type="button" hidden><span class="gk">Další cíl</span><span class="gv"><b id="gAt">–</b> · <span id="gNeed">–</span></span><span class="gbar"><i id="gBar"></i></span><span class="gu" id="gUn">–</span></button>
   <a class="local-chip" id="localChip" href="#sprava" hidden>Lokální verze ze správy</a>
 
@@ -717,9 +720,10 @@ const Game=(()=>{
       root.add(new THREE.Mesh(mg,list[0].material))}
     return n}
   /* ---------- REDESIGN: odlesky okolí (env map) pro lakované plechy a mosaz ---------- */
+  const XMAS=(()=>{const q=new URLSearchParams(location.search).get("xmas");if(q==="1")return true;if(q==="0")return false;return Date.now()<Date.parse("2027-01-07T00:00:00+01:00")})();
   const trainEnv=(()=>{try{const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
     const sg=new THREE.SphereGeometry(10,48,24);const p=sg.attributes.position,col=[];
-    const top=new THREE.Color(0x3d8bd8),hor=new THREE.Color(0xeef6ff),gnd=new THREE.Color(0x3f6a2e),c=new THREE.Color();
+    const top=new THREE.Color(0x3d8bd8),hor=new THREE.Color(0xeef6ff),gnd=new THREE.Color(XMAS?0xc9cfe2:0x3f6a2e),c=new THREE.Color();
     for(let i=0;i<p.count;i++){const y=p.getY(i)/10;if(y>=0)c.copy(hor).lerp(top,Math.pow(y,.55));else c.copy(hor).lerp(gnd,Math.min(1,-y*5));col.push(c.r,c.g,c.b)}
     sg.setAttribute("color",new THREE.Float32BufferAttribute(col,3));es.add(new THREE.Mesh(sg,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
     const lm=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide});lm.color.setScalar(4);
@@ -1126,9 +1130,11 @@ const Game=(()=>{
       return{far,near}},
   };
   let lmKey=null,lmT=0;
+  // zima: zelené části dominant (kopce, stromy) dostanou sníh
+  function snowify(g){if(!XMAS||!g)return;const h={h:0,s:0,l:0};g.traverse(o=>{for(const m of o.material?[].concat(o.material):[])if(m.color&&!m.map&&!m.vertexColors){m.color.getHSL(h);if(h.h>.18&&h.h<.45&&h.s>.18)m.color.setHex(0xe2e9f5)}})}
   function setLandmark(id,name){const key=id?id+"|"+name:null;if(key===lmKey)return;lmKey=key;lmFar.clear();lmNear.clear();lmFar.userData={};
     stationSign.visible=!!id;if(id)drawStation(name||id);
-    const b=id&&LM[id]?LM[id]():null;if(!b)return;lmFar.add(b.far);lmNear.add(b.near);lmFar.userData.spin=b.far.userData.spin;castAll(b.near)}
+    const b=id&&LM[id]?LM[id]():null;if(!b)return;snowify(b.far);snowify(b.near);lmFar.add(b.far);lmNear.add(b.near);lmFar.userData.spin=b.far.userData.spin;castAll(b.near)}
   const smokeTex=canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,"rgba(255,255,255,.95)");gr.addColorStop(1,"rgba(255,255,255,0)");g.fillStyle=gr;g.fillRect(0,0,64,64)});
   const steamC=Array.from({length:12},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));scene.add(s);return{s,age:i/12*1.2,life:1.2}});
   const smoke=Array.from({length:34},(_,i)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));scene.add(s);return{s,age:i/34*4,life:4}});
@@ -1321,6 +1327,7 @@ const Game=(()=>{
     drawPlate(s,n,!!sp||gold||pw||bc||cl||dm||lb);const sgn=sp&&!pw?sp:"";s.sign.visible=!!sgn;if(sgn)drawSign(s,sgn);s.front.visible=true;
     {let an=null;try{an=occupant(n).nick}catch{}const al=isAlpine(an);s.alp.visible=s.alpPlate.visible=al}
     s.snowB=-1;
+    if(s.xmT)s.xmT.visible=hasExtra(n,"xmas")||(n%4===2&&!sgn&&!s.dia.visible&&!s.labG.visible&&!s.club.visible&&!s.barca.visible&&!s.paris.visible&&!s.hero.visible&&!s.alp.visible);
   }
   function updatePool(center,force){const R=Math.floor(POOL/2);
     for(let n=center-R;n<=center+R;n++){const s=slots[((n%POOL)+POOL)%POOL];if(n<1||n>N){s.g.visible=false;s.n=-1;continue}if(s.n!==n||force)configure(s,n)}}
@@ -1647,6 +1654,72 @@ const Game=(()=>{
   ovScene.add(new THREE.HemisphereLight(0xdff1ff,0x4d6d38,.62));{const l=new THREE.DirectionalLight(0xfff2dc,.75);l.position.set(-400,700,500);ovScene.add(l)}
   const ovCam=new THREE.PerspectiveCamera(48,1,2,60000);
   const ovGround=mesh(new THREE.CircleGeometry(60000,72),M(0x6a9e4c));ovGround.rotation.x=-Math.PI/2;ovScene.add(ovGround);
+
+  /* ---------- VÁNOČNÍ VLAK (hlasování Vánoce × zlato vyhrál Santa) ----------
+     Samo se vypne 7. 1. 2027. Náhled kdykoli: ?xmas=1, vypnutí: ?xmas=0. */
+  const XM={glow:[],arm:null,santa:null};
+  if(XMAS){
+    // zimní podvečer: obloha, světla, krajina
+    {const c=document.createElement("canvas");c.width=4;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);
+     gr.addColorStop(0,"#16245a");gr.addColorStop(.32,"#3b4f94");gr.addColorStop(.55,"#8b83b8");gr.addColorStop(.72,"#e3a7a0");gr.addColorStop(1,"#f3cfae");g.fillStyle=gr;g.fillRect(0,0,4,256);scene.background=new THREE.CanvasTexture(c)}
+    scene.fog.color.setHex(0xb7a9c6);
+    scene.traverse(o=>{if(o.isHemisphereLight){o.color.setHex(0xa9bdf0);o.groundColor.setHex(0x8a8fb4);o.intensity=.62}});
+    sun.color.setHex(0xffc79a);sun.intensity=.55;fillL.color.setHex(0xa9c2ff);fillL.intensity=.3;
+    ground.material.color.setHex(0xe4ebf6);ballast.material.color.setHex(0xb9bccb);trees.material.color.setHex(0x2c5a45);bushes.material.color.setHex(0xe9eff8);roofs.material.color.setHex(0xeef3fa);
+    const fc=[0xdfe7f4,0xeaf0f9,0xd6e0f0].map(c=>new THREE.Color(c));for(let i=0;i<FI;i++)fields.setColorAt(i,fc[i%3]);fields.instanceColor.needsUpdate=true;
+    sky.children.forEach(o=>{if(o.isMesh)o.material.color.setHex(0x8f93bf)});hillsMid.children.forEach(o=>o.material.color.setHex(0xc3cbe4));
+    for(const m of [mtns.far,mtns.mid])m.material.color.setHex(0xc9cdee);
+    sunSprite.visible=false;clouds.forEach(c=>{c.sp.material.color.setHex(0xe9b9bf);c.sp.material.opacity=.55});
+    ovScene.background.setHex(0x9aa3cf);ovScene.fog.color.setHex(0x9aa3cf);ovGround.material.color.setHex(0xc3cde4);
+    beam.material.opacity=.13;spot.intensity=1.1;
+
+    // malý „pekař“: spojí části do jedné geometrie s barvami vrcholů (málo draw callů)
+    const bake=parts=>{const pos=[],nor=[],col=[],c=new THREE.Color();for(const [g0,hex,x=0,y=0,z=0,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx] of parts){const g=g0.index?g0.toNonIndexed():g0.clone();
+        g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new THREE.Vector3(sx,sy,sz)));c.setHex(hex);
+        const P=g.attributes.position.array,Nn=g.attributes.normal.array;for(let i=0;i<P.length;i+=3){pos.push(P[i],P[i+1],P[i+2]);nor.push(Nn[i],Nn[i+1],Nn[i+2]);col.push(c.r,c.g,c.b)}g.dispose()}
+      const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));G.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));G.setAttribute("color",new THREE.Float32BufferAttribute(col,3));return G};
+    const matL=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.05,flatShading:true}),matB=new THREE.MeshBasicMaterial({vertexColors:true});
+    XM.glow=[0,1].map(()=>new THREE.PointsMaterial({map:sparkTex,vertexColors:true,size:1.05,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.8}));
+    const LC=[0xff3b30,0xffc31f,0x35d46a,0x3f9bff,0xff5fc8,0xfff0c0];
+    // řetěz světýlek po bodech: žárovky + dvě sady záře (střídavě blikají)
+    const lights=(pts,warmOnly)=>{const b=[],gp=[[],[]],gc=[[],[]],c=new THREE.Color();pts.forEach((q,i)=>{const h=warmOnly?0xffd88a:LC[i%LC.length];b.push([sph(.075,6,5),h,q[0],q[1],q[2]]);c.setHex(h);gp[i%2].push(q[0],q[1],q[2]+(q[2]>=0?.05:-.05));gc[i%2].push(c.r,c.g,c.b)});
+      const G=new THREE.Group();G.add(new THREE.Mesh(bake(b),matB));gp.forEach((p,k)=>{const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setAttribute("color",new THREE.Float32BufferAttribute(gc[k],3));const o=new THREE.Points(g,XM.glow[k]);o.raycast=()=>{};G.add(o)});return G};
+    // girlanda s průvěsy mezi x0 a x1
+    const swag=(x0,x1,n,y,sag,z,step=.4)=>{const wire=[],pts=[];const f=x=>{const u=((x-x0)/(x1-x0)*n)%1;return y-sag*4*u*(1-u)};
+      for(let x=x0;x<x1-.001;x+=.3){const x2=Math.min(x1,x+.3),a=f(x),b=x2>=x1-.001?y:f(x2),L=Math.hypot(x2-x,b-a);wire.push([box(1,.09,.09),0x1f6b3a,(x+x2)/2,(a+b)/2,z,0,0,Math.atan2(b-a,x2-x),L,1,1])}
+      for(let x=x0+step/2;x<x1;x+=step)pts.push([x,f(x)-.09,z+(z>=0?.07:-.07)]);return{wire,pts}};
+    const HW=WL/2+GAP/2,sF=swag(-HW,HW,6,4.3,.34,1.66),low=[];for(let x=-WL/2+.3;x<WL/2;x+=.62)low.push([x,1.24,1.64]);
+    const lum=[],r0=rng(24);for(let i=0;i<9;i++)lum.push([sph(1,9,6),i%2?0xf4f8fd:0xe6eef9,-WL/2+1.1+i*(WL-2.2)/8,4.82,(r0()-.5)*.25,0,0,0,.95+r0()*.35,.17+r0()*.07,.72+r0()*.2]);
+    const frontG=()=>{const g=new THREE.Group();g.add(new THREE.Mesh(bake(sF.wire),matL),lights(sF.pts),lights(low,true));return g};
+    const FG=frontG(),SNOWG=bake(lum);
+    // stromeček na střechu (sdílený)
+    const treeParts=[[cyl(.12,.14,.4,7),0x6b4a2a,0,.2,0],[cone(.95,1.05,9),0x1f7a43,0,.85,0],[cone(.74,.95,9),0x24874b,0,1.4,0],[cone(.5,.85,9),0x2a9454,0,1.93,0],[cone(.3,.3,9),0xf4f8fd,0,2.22,0]];
+    const tPts=[],rt=rng(5);for(let i=0;i<26;i++){const u=i/26,y=.45+u*1.6,rad=(1-u)*.82+.13,a=i*2.4;tPts.push([Math.cos(a)*rad,y,Math.sin(a)*rad])}
+    const starS=new THREE.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,rr=i%2?.13:.3;i?starS.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):starS.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+    const starG=new THREE.ExtrudeGeometry(starS,{depth:.08,bevelEnabled:false});
+    const gifts=[[.75,.42,0xc8202f,0xffd23f],[-.8,.36,0x2f6fdf,0xffffff],[1.25,.28,0x2f9a5a,0xd8282d]].flatMap(([x,w,c1,c2],i)=>[[box(w,w,w),c1,x,w/2,.15*i,0,.3*i,0],[box(w+.02,w+.02,.09),c2,x,w/2,.15*i,0,.3*i,0],[box(.09,w+.02,w+.02),c2,x,w/2,.15*i,0,.3*i,0]]);
+    const TREE=new THREE.Group();TREE.add(new THREE.Mesh(bake([...treeParts,...gifts]),matL),lights(tPts),new THREE.Mesh(bake([[starG,0xffd54a,0,2.3,-.04]]),matB));
+    for(const s of slots){s.xmF=FG.clone();s.front.add(s.xmF);s.xmS=new THREE.Mesh(SNOWG,matL);s.g.add(s.xmS);s.xmT=TREE.clone();s.xmT.position.set(0,4.86,0);s.xmT.visible=false;s.g.add(s.xmT)}
+    loungeFront.add(FG.clone());lounge.add(new THREE.Mesh(SNOWG,matL));
+    // lokomotiva: girlandy podél kotle, budka, tendr, věnec kolem reflektoru
+    {const a=swag(5.6,15.6,5,4.35,.36,1.72),b=swag(1.8,5.4,2,4.62,.25,1.66),c=swag(-3,1.6,3,3.72,.26,1.62);loco.add(new THREE.Mesh(bake([...a.wire,...b.wire,...c.wire]),matL),lights([...a.pts,...b.pts,...c.pts]));
+     const wr=[],wp=[],cy=LOCO.lamp.y;for(let i=0;i<26;i++){const q=i/26*Math.PI*2;wr.push([sph(.21,7,5),i%2?0x1f7a43:0x2a9454,16.12,cy+Math.sin(q)*.95,Math.cos(q)*.95])}for(let i=0;i<13;i++){const q=i/13*Math.PI*2;wp.push([16.34,cy+Math.sin(q)*.95,Math.cos(q)*.95])}
+     // červená mašle dole na věnci
+     const by=cy-.98;wr.push([sph(.16,8,6),0xd8202f,16.42,by,0],[sph(.26,8,6),0xd8202f,16.38,by+.06,.3,0,0,0,.6,.75,1.15],[sph(.26,8,6),0xd8202f,16.38,by+.06,-.3,0,0,0,.6,.75,1.15],[box(.06,.5,.17),0xb51a28,16.38,by-.32,.16,.3,0,0],[box(.06,.5,.17),0xb51a28,16.38,by-.32,-.16,-.3,0,0]);
+     loco.add(new THREE.Mesh(bake(wr),matL),lights(wp));
+     // Santa sedí na uhlí v tendru a mává, vedle něj pytel s dárky
+     const S0=new THREE.Group();S0.position.set(-1.05,3.95,.35);S0.scale.setScalar(1.18);loco.add(S0);XM.santa=S0;const RD=0xd0202e,WH=0xfaf7f0,SK=0xf1c9a5,BK=0x1b1b20;
+     S0.add(new THREE.Mesh(bake([[sph(.52,14,10),RD,0,.55,0,0,0,0,1,1.1,.92],[cyl(.51,.53,.15,16),BK,0,.42,0],[box(.22,.2,.08),0xffd23f,0,.42,.5],[box(.16,.62,.05),WH,0,.8,.47],
+       [cyl(.16,.15,.6,10),RD,-.24,.16,.42,1.35,0,0],[cyl(.16,.15,.6,10),RD,.24,.16,.42,1.35,0,0],[cyl(.17,.17,.12,10),WH,-.24,.1,.7,1.35,0,0],[cyl(.17,.17,.12,10),WH,.24,.1,.7,1.35,0,0],[box(.26,.34,.3),BK,-.24,.12,.86],[box(.26,.34,.3),BK,.24,.12,.86],
+       [sph(.32,14,10),SK,0,1.36,.02],[sph(.33,12,9),WH,0,1.18,.12,0,0,0,1,1.05,.72],[sph(.13,8,6),WH,-.12,1.29,.3,0,0,.35,1.3,.6,.6],[sph(.13,8,6),WH,.12,1.29,.3,0,0,-.35,1.3,.6,.6],[sph(.075,8,6),0xe58a78,0,1.38,.34],
+       [sph(.04,8,6),BK,-.12,1.47,.3],[sph(.04,8,6),BK,.12,1.47,.3],[cyl(.34,.35,.15,16),WH,0,1.6,0],[cone(.31,.5,14),RD,.02,1.88,-.02,0,0,-.18],[sph(.11,8,6),WH,.22,2.08,-.02],
+       [cyl(.14,.13,.58,10),RD,-.56,.68,.1,0,0,-.5],[cyl(.15,.15,.1,10),WH,-.7,.42,.12,0,0,-.5],[sph(.13,8,6),BK,-.75,.33,.14]]),matL));
+     const arm=new THREE.Group();arm.position.set(.46,.95,.02);arm.add(new THREE.Mesh(bake([[cyl(.13,.14,.6,10),RD,0,.3,0],[cyl(.15,.15,.1,10),WH,0,.6,0],[sph(.14,8,6),BK,0,.74,0]]),matL));arm.rotation.z=-.5;S0.add(arm);XM.arm=arm;
+     loco.add(new THREE.Mesh(bake([[sph(.62,12,9),0xa9793f,.75,4.35,.1,0,0,0,1,1.05,.9],[cyl(.2,.3,.25,10),0xa9793f,.75,5.0,.1],[cyl(.24,.24,.07,10),0xd8202f,.75,4.92,.1],[box(.42,.42,.42),0x2f6fdf,-2.35,4.1,.5,0,.4,0],[box(.44,.44,.1),0xffffff,-2.35,4.1,.5,0,.4,0],[box(.1,.44,.44),0xffffff,-2.35,4.1,.5,0,.4,0],[box(.34,.34,.34),0x2f9a5a,1.35,3.95,.8,0,.2,0],[box(.36,.36,.09),0xffd23f,1.35,3.95,.8,0,.2,0]]),matL))}
+  }
+  // sněžení (stejné vločky jako u laviny)
+  function snowFall(dt,now,ox){flakes.visible=!reduce;if(reduce)return;flakes.material.opacity=.95;const P=flakes.geometry.attributes.position.array,tt=now/1000;
+    for(let i=0;i<FLN;i++){let y=P[i*3+1]-flV[i]*dt;if(y<0)y+=34;P[i*3+1]=y;let x=P[i*3]+Math.sin(tt*.7+i)*dt*.6-ox;x=((x+55)%110+110)%110-55;P[i*3]=x+ox}flakes.geometry.attributes.position.needsUpdate=true}
   const ovBody=box(WL,2.95,3);ovBody.translate(0,2.68,0);const ovRoofG=box(WL+.3,.5,3.4);ovRoofG.translate(0,4.3,0);
   let ovGold=[],ovAimT=new THREE.Vector3(),ovP=null,ovAim=new THREE.Vector3(),ovSamples=[],ovHeadDir=[1,0],ovC=new THREE.Vector3(),ovLen=1000,ovWid=300,ovHouses=null,ovRoofs=null,ovCap=0,ovWag=null,ovRoof=null,ovStrip=null,ovTrees=null,ovLoco=null,ovLm=null,ovN=-1,ovLmKey=null,ovMine=-1,ovR=100,ovHead=null,ovTail=null,ovMinePos=null;
   let goldKey="",ovLookOn=false,ovOn=false,ovYaw=Math.PI,ovT=0,ovPitch=.95,ovDist=800,ovTDist=800,ovTPitch=.95,ovIntro=0,ovIdle=0;const ovCbs=[];
@@ -1671,10 +1744,10 @@ const Game=(()=>{
     ovSamples=[];for(let i=0;i<P.xs.length;i+=120)ovSamples.push(new THREE.Vector3(P.xs[i],4,P.zs[i]));ovSamples.push(new THREE.Vector3(P.xs[P.xs.length-1],4,P.zs[P.zs.length-1]));
     ovC.set((x0+x1)/2,0,(z0+z1)/2);ovLen=x1-x0;ovWid=z1-z0;ovR=Math.hypot(ovLen,ovWid)/2;ovGround.position.set(ovC.x,0,ovC.z);
     const occ=new Set(),CL=40,key=(x,z)=>Math.floor(x/CL)+","+Math.floor(z/CL);for(let i=0;i<P.xs.length;i+=10)for(const dx of [-1,0,1])for(const dz of [-1,0,1])occ.add(key(P.xs[i]+dx*CL,P.zs[i]+dz*CL));
-    const TRN=1800;if(!ovTrees){ovTrees=new THREE.InstancedMesh(cone(1.6,6,7),M(0x2f6e3c),TRN);ovScene.add(ovTrees)}
+    const TRN=1800;if(!ovTrees){ovTrees=new THREE.InstancedMesh(cone(1.6,6,7),M(XMAS?0x3f7a63:0x2f6e3c),TRN);ovScene.add(ovTrees)}
     const r=rng(77),pad=Math.max(900,ovWid);let ti=0;for(let i=0;i<TRN*3&&ti<TRN;i++){const x=x0-pad+r()*(ovLen+2*pad),z=z0-pad+r()*(ovWid+2*pad);if(occ.has(key(x,z)))continue;if(r()<.45&&Math.abs(Math.sin(x/700)+Math.cos(z/500))<.6)continue;const sc=3+r()*5;dummy.position.set(x,3*sc,z);dummy.rotation.set(0,0,0);dummy.scale.set(sc,sc,sc);dummy.updateMatrix();ovTrees.setMatrixAt(ti++,dummy.matrix)}ovTrees.count=ti;ovTrees.instanceMatrix.needsUpdate=true;
     // vesnice podél trati
-    const HV=10,HP=9;if(!ovHouses){ovHouses=new THREE.InstancedMesh(box(3.2,2.4,3),M(0xf3ead8),HV*HP);ovRoofs=new THREE.InstancedMesh(cone(2.5,1.7,4),M(0xc4553e),HV*HP);ovScene.add(ovHouses,ovRoofs)}
+    const HV=10,HP=9;if(!ovHouses){ovHouses=new THREE.InstancedMesh(box(3.2,2.4,3),M(0xf3ead8),HV*HP);ovRoofs=new THREE.InstancedMesh(cone(2.5,1.7,4),M(XMAS?0xdde4f2:0xc4553e),HV*HP);ovScene.add(ovHouses,ovRoofs)}
     let hi=0;const rh=rng(11);for(let v=0;v<HV;v++){const q=P.at(L*(v+.5)/HV),l=Math.hypot(q.dx,q.dz)||1,side=v%2?1:-1,bx=q.x-q.dz/l*side*70,bz=q.z+q.dx/l*side*70;
       for(let k=0;k<HP;k++){const hx=bx+(rh()-.5)*80,hz=bz+(rh()-.5)*80,sc=3.2+rh()*1.5,ry=rh()*3;dummy.rotation.set(0,ry,0);dummy.scale.set(sc,sc,sc);dummy.position.set(hx,1.2*sc,hz);dummy.updateMatrix();ovHouses.setMatrixAt(hi,dummy.matrix);dummy.rotation.set(0,ry+Math.PI/4,0);dummy.position.set(hx,3.25*sc,hz);dummy.updateMatrix();ovRoofs.setMatrixAt(hi,dummy.matrix);hi++}}
     ovHouses.instanceMatrix.needsUpdate=ovRoofs.instanceMatrix.needsUpdate=true;dummy.rotation.set(0,0,0);ovHeadDir=[h.dx,h.dz];
@@ -1836,7 +1909,7 @@ const Game=(()=>{
        for(const p of puffs){if(p.t>1.2){if(p.sp.visible)p.sp.visible=false;continue}p.t+=dt;p.sp.position.x+=p.vx*dt;p.sp.position.y+=p.vy*dt;p.sp.position.z+=p.vz*dt;p.vy-=3*dt;p.sp.scale.setScalar(1.6+p.t*3.4);p.sp.material.opacity=.85*(1-p.t/1.2)}
        if(foc>0&&avalBuried(foc)>.3&&!AVm.toast){AVm.toast=true;toast(myTicket&&+myTicket.wagon===foc?"Tvůj vagon je pod lavinou! Klepni nahoře na Vyhrab vlak a pomoz ho vyhrabat.":"Tenhle vagon je zasypaný lavinou. Pomoz ho vyhrabat!")}
        for(const s of slots)if(s.alp.visible&&s.g.visible&&!reduce){s.alpFlag.rotation.y=Math.sin(now/300+s.n)*.3;s.alpFlag.scale.x=1-Math.abs(Math.sin(now/340+s.n))*.1}}
-     else if(AVm.dirty||avField.visible||flakes.visible){avField.visible=avCap.visible=flakes.visible=false;for(const p of puffs)p.sp.visible=false;for(const s of slots){s.snow.visible=s.bank.visible=false;if(s.bwSnow){s.bwSnow=false;s.backWins.forEach(w=>w.material=nightWinMat)}}AVm.lastShown=-1;AVm.dirty=false}
+     else if(AVm.dirty||avField.visible||(flakes.visible&&!XMAS)){avField.visible=avCap.visible=flakes.visible=false;for(const p of puffs)p.sp.visible=false;for(const s of slots){s.snow.visible=s.bank.visible=false;if(s.bwSnow){s.bwSnow=false;s.backWins.forEach(w=>w.material=nightWinMat)}}AVm.lastShown=-1;AVm.dirty=false}
      if(sh===0&&!reduce)for(const s of slots)if(s.alp.visible&&s.g.visible){s.alpFlag.rotation.y=Math.sin(now/300+s.n)*.3;s.alpFlag.scale.x=1-Math.abs(Math.sin(now/340+s.n))*.1}}
     if(avalCam&&AVm.show>0){const t2=now/1000,op=typeof AO!=='undefined'&&AO&&AO.isOpen(),xf=AVm.xFront;camera.position.set(xf+20+Math.sin(t2*.18)*2.5,op?25:16,op?42:42);camera.lookAt(xf-8,op?-10:0,-2)}
 
@@ -1886,6 +1959,7 @@ const Game=(()=>{
     else if(loco.position.y!==0||loco.position.x!==LOCO_X){loco.position.set(LOCO_X,0,0);loco.rotation.z=0;for(const s of slots){s.g.position.x=wagonX(s.n);s.g.position.y=0;s.g.rotation.z=0}}
     for(const s of slots)if(s.hero.visible){const r=now/260;s.beams.forEach((b,i)=>b.rotation.y=r+i*1.4)}
     if(!reduce)for(const c of clouds){c.sp.position.x+=c.v*dt;if(c.sp.position.x>520)c.sp.position.x-=1040}
+    if(XMAS){if(!(AVm.show>0))snowFall(dt,now,pose.l[0]);if(!reduce){XM.glow[0].opacity=.45+.5*Math.max(0,Math.sin(now/420));XM.glow[1].opacity=.45+.5*Math.max(0,-Math.sin(now/420));if(XM.arm&&loco.visible){XM.arm.rotation.z=-.45+Math.sin(now/190)*.38;XM.santa.rotation.z=Math.sin(now/760)*.03}}}
     const ang=-travel/.48;for(const s of slots){if(!s.g.visible)continue;for(const w of s.spokes)w.rotation.z=ang}
     const near=Math.abs(cx)<170;loco.visible=near;lounge.visible=near;
     if(near){for(const w of locoWheels)w.m.rotation.z=-travel/w.r;for(const R of LOCO.rods){const a=-travel/LOCO.dr+R.ph,ox=Math.cos(a)*LOCO.cr,oy=Math.sin(a)*LOCO.cr;R.cpl.position.set(LOCO.cplX+ox,LOCO.my+oy,R.z*1.5);const px=LOCO.mx+ox,py=LOCO.my+oy,dy=LOCO.cy-py,cxh=px+Math.sqrt(LOCO.ml*LOCO.ml-dy*dy);R.main.position.set((px+cxh)/2,(py+LOCO.cy)/2,R.z*1.6);R.main.rotation.z=Math.atan2(dy,cxh-px);R.cross.position.x=cxh;R.prod.position.x=cxh+LOCO.pl/2}}
@@ -1938,7 +2012,7 @@ const Game=(()=>{
     refreshWagon(){lastFocus=-2;lastCenter=null;for(const s of slots)s.n=-1},
     focus:()=>lastFocus,
     get zoom(){return tz},
-    center:()=>nearestWagon(tx),nextBack,nextFront,lounge(z0=0){flyTo(LOUNGE,z0)},sound(v){if(v===undefined)return SND.on;sndSet(v)},toot,
+    center:()=>nearestWagon(tx),nextBack,nextFront,lounge(z0=0){flyTo(LOUNGE,z0)},sound(v){if(v===undefined)return SND.on;sndSet(v)},toot,xmas:XMAS,santa(){flyTo(0,.3);if(fly){fly.x1=LOCO_X-1.2}else cx=tx=LOCO_X-1.2},
     onFocus(f){onFocus.push(f)},
     get N(){return N}
   };
@@ -1973,6 +2047,8 @@ function setCtx(focusN,center){
 if(Game.ok)Game.onFocus(setCtx);
 if(Game.ok){$("#sndBtn").onclick=()=>Game.sound(!Game.sound());Game.sound(Game.sound())}else $("#sndBtn").hidden=true;
 $("#goalChip").onclick=()=>{const G=goalNow();if(!G)return;toast(`Až nás bude ${fmt(G.at)}, ${G.d}. Pošli vlak kamarádům!`);if(navigator.share)setTimeout(()=>navigator.share({title:"Vlak followerů",text:G.place?`Pomoz nám ${G.d}! Nastup do vlaku:`:`Pomoz nám dojet na ${fmt(G.at)} cestujících! Nastup do vlaku:`,url:location.origin}).catch(()=>{}),900)};
+if(Game.ok&&Game.xmas){const c=$("#santaChip");c.hidden=false;c.onclick=()=>{if(Game.overview&&Game.overview())Game.setOverview(false);Game.santa()};
+  let seen=true;try{seen=localStorage.getItem("vf_xmas26")==="1"}catch(e){}if(!seen){const iv=setInterval(()=>{const b=$("#boarding");if(b&&!b.hidden)return;clearInterval(iv);try{localStorage.setItem("vf_xmas26","1")}catch(e){}toast("Zachránili jste Vánoce! Santa jede s námi, sedí na uhlí za lokomotivou.")},1500)}}
 $("#loungeChip").onclick=()=>{if(!Game.ok)return;if(Game.overview&&Game.overview())Game.setOverview(false);Game.lounge()};
 function editMode(){if(isPhone()){$("#sheet").classList.add("half");Game.setShift(.2)}const c=$("#tvujCestujici");if(c)c.scrollIntoView({block:"start"})}
 $("#editBtn").onclick=()=>{openSheet("jizdenka");editMode()};
