@@ -5,7 +5,7 @@ s=open('index.html').read()
 def R(a,b):
     global s
     assert s.count(a)>=1,a[:60]; s=s.replace(a,b,1)
-R("  return{ok:true,","  window.__R=renderer;window.__LOCO=loco;window.__G={avatarSlot,petSlot,interior,camera,scene,slots,loco,lounge,XM,driverSlot,extrasSlot,lmFar,lmNear,stationSign,goldMat,goldRoofMat};\n  return{ok:true,")
+R("  return{ok:true,","  window.__R=renderer;window.__LOCO=loco;window.__G={avatarSlot,petSlot,interior,camera,scene,slots,loco,lounge,XM,buildAvatar,driverSlot,extrasSlot,lmFar,lmNear,stationSign,goldMat,goldRoofMat};\n  return{ok:true,")
 b="    const pose=camPose(cx,z);camera.position.set(pose.p[0]+TSH,pose.p[1],pose.p[2]);camera.lookAt(pose.l[0]+TSH,pose.l[1],pose.l[2]);"
 R(b,b+"if(window.__camOv)window.__camOv(camera,dt,travel);")
 R("if(!reduce)travel+=dt*11*speed;","if(window.__spd!=null)speed=tspeed=window.__spd;if(!reduce)travel+=dt*11*speed;")

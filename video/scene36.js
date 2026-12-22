@@ -55,7 +55,7 @@
     g.fillStyle='#0a0c11';g.fillRect(x-4,m-1.5,w+8,3)}
   bt.needsUpdate=true};
  const K=t=>t<=0?0:t>=1?1:t*t*(3-2*t),mix=(a,b,u)=>a+(b-a)*u;
- const TR=[];S.traverse(o=>{if(o.isMesh&&/Cone/.test(o.geometry.type)&&o.userData.__p36!==1){const v=new THREE.Vector3();o.getWorldPosition(v);if(o.isInstancedMesh||(v.z<-3&&v.z>-24&&v.y<6))TR.push(o)}});console.log('TREES',TR.length,TR.filter(o=>o.isInstancedMesh).length);window.R36={P,bd,signs,SM,sb,hd,armL,armR,D,K,mix,t0:0,trav0:0,fn:null};
+ const TR=[];S.traverse(o=>{if(o.isMesh&&/Cone/.test(o.geometry.type)&&o.userData.__p36!==1){const v=new THREE.Vector3();o.getWorldPosition(v);if(o.isInstancedMesh||(v.z<-3&&v.z>-24&&v.y<6))TR.push(o)}});console.log('TREES',TR.length,TR.filter(o=>o.isInstancedMesh).length);window.H36={S,M,me,B,C,Q,cv,snow,iron,wood,coal,sign,rnd,lamp,TR,glowT};window.R36={P,bd,signs,SM,sb,hd,armL,armR,D,K,mix,t0:0,trav0:0,fn:null};
  // ruční kamera: jemné chvění
  window.__camOv=(cam,dt,travel)=>{const R=window.R36;if(!R.fn)return;const t=(performance.now()-R.t0)/1000;if(R.trav0===null)R.trav0=travel;const o=R.fn(t,travel-R.trav0);
    const h=o.h??1,sx=(Math.sin(t*1.7+.4)*.5+Math.sin(t*3.1+1.2)*.3+Math.sin(t*5.3)*.12)*.05*h,sy=(Math.sin(t*2.1+2)*.5+Math.sin(t*3.9)*.3)*.04*h;
