@@ -44,6 +44,7 @@
  const rim=me(new V.TorusGeometry(1.72,.17,14,60),iron,0,0,0,CK);const cb=me(C(1.72,1.72,.34,60),iron,0,0,-.12,CK);cb.rotation.x=Math.PI/2;const fc=me(new V.CircleGeometry(1.64,60),new V.MeshBasicMaterial({map:face,toneMapped:false}),0,0,.07,CK);fc.castShadow=false;me(Q(1),snow,0,1.85,-.05,CK).scale.set(.72,.13,.26);
  const hand=(l,w,z,m)=>{const g=new V.Group();CK.add(g);me(B(w,l,.03),m,0,l*.36,z,g);return g},hk=M(0x1c2230),hH=hand(1.05,.13,.11,hk),hM=hand(1.5,.085,.15,M(0xb3202a,{emissive:0x7a1018,emissiveIntensity:.4}));me(C(.12,.12,.12),hk,0,0,.16,CK).rotation.x=Math.PI/2;me(C(.11,.13,7.6),iron,0,-5.5,-.15,CK);
  const arm=__G.XM.arm;
+ window.H37={flap,seqCb,post,mkCard,cardT,recol,PH,CK,hH,hM,BO,arm};
  window.SHOT37=(name)=>{SHOT36('santa');[CN,HL,VB,CK,PH,QC].forEach(o=>o.visible=false);CA.concat(CB_).forEach(o=>o.visible=false);PPL.forEach(o=>o.g.visible=false);NB.forEach(o=>o.visible=false);TR.forEach(o=>o.visible=true);
   P.visible=false;SM.visible=true;SM.position.set(1.15,1.02,5.3);SM.rotation.y=Math.PI;R.sb.scale.set(1,1,1);R.hd.rotation.set(0,0,0);R.armL.rotation.set(0,0,0);R.armR.rotation.set(0,0,0);__G.XM.arm={rotation:{z:0}};arm.rotation.set(0,0,-.45);lamp.intensity=1.2;
   if(name==='hlas'||name==='tr')lamp.intensity=.5;if(name==='vim')lamp.intensity=.2;

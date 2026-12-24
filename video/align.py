@@ -19,8 +19,8 @@ def synth(t):
     buf.clear();evs.clear();b=t.encode()
     lib.espeak_Synth(b,ctypes.c_size_t(len(b)+1),0,1,0,1,None,None);lib.espeak_Synchronize()
     return np.concatenate(buf).astype(float)/32768,[x[1] for x in evs]
-SEG=[(0,3.04,"Tenhle člověk napsal Třebíč dvacet šestkrát"),(3.39,4.76,"A má z toho jeden hlas"),(5.16,8.0,"Další napsal osmdesát osmkrát Vimperk"),(8.33,8.94,"Taky jeden"),(9.28,10.74,"Santa totiž počítá lidi"),(11.0,11.93,"ne komentáře"),(12.30,13.51,"A zatím jede do Prahy"),(13.83,16.17,"Jestli ho chceš u vás nepiš to stokrát"),(16.40,17.24,"Sežeň sousedy"),(17.56,19.50,"Hlasuje se jenom do dneška do večera")]
-v,_=librosa.load("/home/claude/vlak/video/voice37.wav",sr=16000);H=160
+SEG=[(0,2.57,"Tenhle vlak řídí cizí lidi z internetu"),(3.02,4.91,"Každej vagon je jeden člověk"),(5.27,6.89,"A už jich je přes tři tisíce"),(7.31,10.29,"O Vánocích vybírali jedno město kde zastaví Santa"),(10.68,12.74,"Praha porazila Brno o dva hlasy"),(13.02,15.11,"A Hrádek u Rokycan porazil Plzeň"),(15.48,17.09,"Na Silvestra zastavíme znova"),(17.41,19.04,"A Praha už hrát nesmí"),(19.40,20.39,"Napiš svoje město"),(20.75,21.55,"Jeden člověk"),(21.80,22.68,"jeden hlas")]
+v,_=librosa.load("/home/claude/vlak/video/voice38.wav",sr=16000);H=160
 def feat(x):
     m=librosa.feature.mfcc(y=x,sr=16000,n_mfcc=13,hop_length=H,n_fft=512);m=(m-m.mean(1,keepdims=True))/(m.std(1,keepdims=True)+1e-6);d=librosa.feature.delta(m);return np.vstack([m[1:],d[1:]*.5,m[:1]*.7])
 out=[]
@@ -31,5 +31,5 @@ for a,b,t in SEG:
     if len(ev)!=len(W):print("MISMATCH",len(ev),len(W),t)
     for w,e in zip(W,ev):
         f=max(0,(e-s0/16000))*100;j=np.median([q for p,q in wp if abs(p-f)<=1] or [0]);out.append((round(a+j/100,2),w))
-json.dump(out,open("/home/claude/vlak/video/r37/words.json","w"),ensure_ascii=False)
+json.dump(out,open("/home/claude/vlak/video/r38/words.json","w"),ensure_ascii=False)
 print(out)
