@@ -522,6 +522,9 @@ const AV={
 };
 
 /* ================= STATE ================= */
+/* Vánoční zastávka: město, které vyhrálo hlasování pod Reely 36 a 37. Vlak tam stojí se Santou do konce 26. 12., pak sám jede dál. */
+const XMAS_STOP={id:"praha",name:"Praha",text:"Vlak stojí v Praze! Vyhrála hlasování a Santa zastavil právě tady.",until:"2026-12-27T00:00:00+01:00"};
+function xmasStop(){return XMAS_STOP&&Date.now()<Date.parse(XMAS_STOP.until)?XMAS_STOP:null}
 const KEY="vf.draft.v3",MYKEY="vf.myticket.v3",SEENKEY="vf.seen",ADMKEY="vf.admin";
 let RECOVERING=false,DRIVER=null,HIDDEN=new Set(),ONLINE=false,ROSTER=[],ROSTER_MAP=new Map(),COUNTS=null,ADMIN_PW=null,ADMIN_TICKETS=[],LAST_REPORT=null,LAST_EXPORT=[],RENAME=null;
 async function api(path,{method="GET",body,headers={}}={}){
@@ -2027,7 +2030,7 @@ const Game=(()=>{
 /* ================= HUD ================= */
 function renderHud(){
   const I=info();
-  if(typeof Game!=="undefined"&&Game.ok&&Game.setStop)Game.setStop(!!I.head.waiting,I.head.node,I.head.waiting?nodeName(I.head.node):"");
+  if(typeof Game!=="undefined"&&Game.ok&&Game.setStop){const X=xmasStop();if(X)Game.setStop(true,X.id,X.name);else Game.setStop(!!I.head.waiting,I.head.node,I.head.waiting?nodeName(I.head.node):"")}
   if(typeof Game!=="undefined"&&Game.ok&&Game.setMountains){const MT=["lyon","marseille","barcelona"];const nd=I.head.leg?I.head.leg.to:I.head.node;Game.setMountains(MT.includes(nd)||(I.head.leg&&MT.includes(I.head.leg.from)))}
   $("#sFollowers").textContent=fmt(S.followers);
   {const w=Math.max(0,(S.igFollowers|0)-S.followers),el=$("#sWaiting");el.hidden=!ONLINE||!w;el.textContent=`+${fmt(w)} ještě nenastoupilo`}
@@ -2054,7 +2057,7 @@ if(Game.ok)Game.onFocus(setCtx);
 if(Game.ok){$("#sndBtn").onclick=()=>Game.sound(!Game.sound());Game.sound(Game.sound())}else $("#sndBtn").hidden=true;
 $("#goalChip").onclick=()=>{const G=goalNow();if(!G)return;toast(`Až nás bude ${fmt(G.at)}, ${G.d}. Pošli vlak kamarádům!`);if(navigator.share)setTimeout(()=>navigator.share({title:"Vlak followerů",text:G.place?`Pomoz nám ${G.d}! Nastup do vlaku:`:`Pomoz nám dojet na ${fmt(G.at)} cestujících! Nastup do vlaku:`,url:location.origin}).catch(()=>{}),900)};
 if(Game.ok&&Game.xmas){const c=$("#santaChip");c.hidden=false;c.onclick=()=>{if(Game.overview&&Game.overview())Game.setOverview(false);Game.santa()};
-  let seen=true;try{seen=localStorage.getItem("vf_xmas26")==="1"}catch(e){}if(!seen){const iv=setInterval(()=>{const b=$("#boarding");if(b&&!b.hidden)return;clearInterval(iv);try{localStorage.setItem("vf_xmas26","1")}catch(e){}toast("Zachránili jste Vánoce! Santa jede s námi, sedí na uhlí za lokomotivou.")},1500)}}
+  const XS=xmasStop(),XK=XS?"vf_xstop26":"vf_xmas26";let seen=true;try{seen=localStorage.getItem(XK)==="1"}catch(e){}if(!seen){const iv=setInterval(()=>{const b=$("#boarding");if(b&&!b.hidden)return;clearInterval(iv);try{localStorage.setItem(XK,"1")}catch(e){}toast(XS?XS.text:"Zachránili jste Vánoce! Santa jede s námi, sedí na uhlí za lokomotivou.")},1500)}}
 $("#loungeChip").onclick=()=>{if(!Game.ok)return;if(Game.overview&&Game.overview())Game.setOverview(false);Game.lounge()};
 function editMode(){if(isPhone()){$("#sheet").classList.add("half");Game.setShift(.2)}const c=$("#tvujCestujici");if(c)c.scrollIntoView({block:"start"})}
 $("#editBtn").onclick=()=>{openSheet("jizdenka");editMode()};
